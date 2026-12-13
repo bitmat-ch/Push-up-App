@@ -51,7 +51,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView title, hint, soundBtn, guideBtn, guideLabel;
     private LinearLayout setRow;
-    private CircleCounterView circle;
+    private CounterPadView circle;
     private Button primary, minus, plus15, plusOne;
 
     private final Runnable tick = new Runnable() {
@@ -73,6 +73,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
     };
 
     @Override protected void onCreate(Bundle b) {
+        Ui.init(this);
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         settings = new Settings(this);
@@ -85,85 +86,99 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         guide = new TempoGuide(handler, counter, this);
 
         LinearLayout root = Ui.vertical(this);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackgroundColor(manual ? Ui.BG : (Ui.dark ? 0xFF000000 : Ui.BG));
 
+        // Kopfzeile: beenden, Level, Tempo, Ton
         LinearLayout bar = Ui.horizontal(this);
-        bar.setBackgroundColor(Ui.BAR);
-        bar.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
-        title = Ui.text(this, "", 17, Ui.TEXT, true);
+        bar.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), 0);
+        TextView close = Ui.roundButton(this, "✕", L.t("Session beenden", "End session"));
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { onBackPressed(); }
+        });
+        bar.addView(close, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+        title = Ui.text(this, "", 15, Ui.MUTED, true);
+        title.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 8), 0);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bar.addView(title, Ui.weight(1));
-        guideBtn = Ui.text(this, "", 15, Ui.TEXT, true);
-        guideBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
+        guideBtn = Ui.text(this, "", 13, Ui.TEXT, true);
+        guideBtn.setGravity(Gravity.CENTER);
+        guideBtn.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
         guideBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 settings.setGuided(!settings.guided());
                 updateGuide();
             }
         });
-        bar.addView(guideBtn);
-        soundBtn = Ui.text(this, "", 24, Ui.TEXT, false);
-        soundBtn.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        bar.addView(guideBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 44)));
+        soundBtn = Ui.text(this, "", 13, Ui.TEXT, true);
+        soundBtn.setGravity(Gravity.CENTER);
+        soundBtn.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
         soundBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { counter.setSoundOn(!counter.isSoundOn()); updateSoundIcon(); }
         });
-        bar.addView(soundBtn);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 44));
+        slp.leftMargin = Ui.dp(this, 6);
+        bar.addView(soundBtn, slp);
         root.addView(bar);
 
+        // Zählzone: Set-Leiste und große Tippfläche. Die ganze Zone (auch über der Zahl) zählt Berührungen,
+        // damit der Kopf nicht genau auf die Mitte treffen muss.
+        LinearLayout zone = Ui.vertical(this);
+        zone.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), 0);
         setRow = Ui.horizontal(this);
         setRow.setGravity(Gravity.CENTER);
-        setRow.setPadding(Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12), 0);
-        root.addView(setRow);
-
-        // Große Zählfläche: der ganze mittlere Bereich reagiert auf Berührung
+        zone.addView(setRow);
         FrameLayout touchArea = new FrameLayout(this);
-        circle = new CircleCounterView(this);
-        int size = Math.min(getResources().getDisplayMetrics().widthPixels, Ui.dp(this, 420)) * 3 / 4;
-        touchArea.addView(circle, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
-        guideLabel = Ui.text(this, "", 30, Ui.YELLOW, true);
+        circle = new CounterPadView(this);
+        touchArea.addView(circle, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        guideLabel = Ui.title(this, "", 26, Ui.ACCENT_TEXT);
         guideLabel.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
-        glp.topMargin = Ui.dp(this, 8);
+        glp.topMargin = Ui.dp(this, 18);
         touchArea.addView(guideLabel, glp);
-        hint = Ui.text(this, "", 18, Ui.TEXT, false);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+        tlp.topMargin = Ui.dp(this, 12);
+        zone.addView(touchArea, tlp);
+        if (!manual) counter.attachTouch(zone);
+        root.addView(zone, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        hint = Ui.text(this, "", 14, Ui.MUTED, false);
         hint.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        hlp.bottomMargin = Ui.dp(this, 16);
-        touchArea.addView(hint, hlp);
-        if (!manual) counter.attachTouch(touchArea);
-        root.addView(touchArea, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        hint.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), 0);
+        root.addView(hint);
 
         LinearLayout bottom = Ui.horizontal(this);
-        bottom.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 20));
-        minus = Ui.dark(this, "−1");
+        bottom.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 20));
+        minus = Ui.secondary(this, "−1");
         minus.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (phase == COUNTING && reps[setIndex] > 0) { reps[setIndex]--; rec.undoRep(); render(); }
             }
         });
-        plusOne = Ui.dark(this, "+1");
+        plusOne = Ui.secondary(this, "+1");
         plusOne.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (phase == COUNTING) { reps[setIndex]++; circle.flash(); render(); }
             }
         });
-        plus15 = Ui.dark(this, "+15 s");
+        plus15 = Ui.secondary(this, "+15 s");
         plus15.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { if (phase == REST) restEnd += 15000; }
         });
-        primary = Ui.yellow(this, "");
+        primary = Ui.primary(this, "");
         primary.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { onPrimary(); }
         });
-        LinearLayout.LayoutParams small = new LinearLayout.LayoutParams(Ui.dp(this, 76), Ui.dp(this, 56));
-        small.rightMargin = Ui.dp(this, 10);
+        LinearLayout.LayoutParams small = new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 56));
+        small.rightMargin = Ui.dp(this, 8);
         bottom.addView(minus, small);
         LinearLayout.LayoutParams small2 = new LinearLayout.LayoutParams(Ui.dp(this, 84), Ui.dp(this, 56));
-        small2.rightMargin = Ui.dp(this, 10);
+        small2.rightMargin = Ui.dp(this, 8);
         bottom.addView(plus15, small2);
-        LinearLayout.LayoutParams small3 = new LinearLayout.LayoutParams(Ui.dp(this, 76), Ui.dp(this, 56));
-        small3.rightMargin = Ui.dp(this, 10);
+        LinearLayout.LayoutParams small3 = new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 56));
+        small3.rightMargin = Ui.dp(this, 8);
         bottom.addView(plusOne, small3);
         bottom.addView(primary, new LinearLayout.LayoutParams(0, Ui.dp(this, 56), 1));
         root.addView(bottom);
@@ -174,15 +189,18 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
     }
 
     private void updateSoundIcon() {
-        soundBtn.setText(counter.isSoundOn() ? "🔊" : "🔇");
+        boolean on = counter.isSoundOn();
+        soundBtn.setText(on ? L.t("Ton an", "Sound on") : L.t("Ton aus", "Sound off"));
+        soundBtn.setTextColor(on ? Ui.TEXT : Ui.MUTED);
+        soundBtn.setBackground(Ui.rounded(this, Ui.SURFACE, 22));
     }
 
     /** Geführten Modus je nach Einstellung und Phase starten/stoppen. */
     private void updateGuide() {
         boolean on = settings.guided() && TempoGuide.usable(plan.tempo);
         guideBtn.setText(L.t("Tempo ", "Tempo ") + plan.tempoText());
-        guideBtn.setTextColor(on ? Ui.DARK : Ui.MUTED);
-        guideBtn.setBackground(Ui.rounded(this, on ? Ui.YELLOW : 0xFF333333, 8));
+        guideBtn.setTextColor(on ? Ui.ON_ACCENT : Ui.MUTED);
+        guideBtn.setBackground(Ui.rounded(this, on ? Ui.ACCENT : Ui.SURFACE, 22));
         if (on && phase == COUNTING) {
             if (!guide.running()) guide.start(plan.tempo, Exercise.PULLUP.equals(ex));
         } else {
@@ -205,7 +223,8 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         // Manuelle Eingabe (Klimmzüge): mit dem Zielwert vorbelegen, dann mit -1/+1 korrigieren
         if (manual && reps[setIndex] == 0) reps[setIndex] = plan.targets[setIndex];
         circle.setProgress(-1);
-        circle.setColors(0xFFFFE600, 0xFFFFC000);
+        circle.setMode(CounterPadView.COUNT);
+        circle.setFooter(manual ? "" : L.t("Nase hier antippen", "Tap with your nose"));
         render();
         updateGuide();
     }
@@ -216,7 +235,8 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         updateGuide();
         counter.setEnabled(false);
         restEnd = SystemClock.elapsedRealtime() + plan.restSeconds * 1000L;
-        circle.setColors(0xFFEDEDED, 0xFFCFCFCF);
+        circle.setMode(CounterPadView.REST);
+        circle.setFooter("");
         circle.setSub(L.t("Pause", "Rest"));
         render();
         handler.removeCallbacks(tick);
@@ -253,17 +273,19 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
     }
 
     private void render() {
-        title.setText(plan.name + "  ·  " + L.t("Satz ", "Set ") + (setIndex + 1) + "/" + reps.length);
+        title.setText(plan.name);
         setRow.removeAllViews();
         for (int i = 0; i < reps.length; i++) {
             boolean done = i < setIndex || phase == DONE || (i == setIndex && phase == REST);
             boolean cur = i == setIndex && phase == COUNTING;
             String label = done ? String.valueOf(reps[i]) : String.valueOf(plan.targets[i]);
-            TextView t = Ui.text(this, label, 18, cur ? Ui.DARK : (done ? Ui.TEXT : Ui.MUTED), true);
+            boolean met = done && reps[i] >= plan.targets[i];
+            int fg = cur ? Ui.ON_ACCENT : (done ? (met ? Ui.ACCENT_TEXT : Ui.WARN) : Ui.MUTED);
+            TextView t = Ui.title(this, label, 17, fg);
             t.setGravity(Gravity.CENTER);
-            int bg = cur ? Ui.YELLOW : (done ? (reps[i] >= plan.targets[i] ? Ui.GREEN : 0xFF8A5A00) : Ui.ROW);
-            t.setBackground(Ui.rounded(this, bg, 8));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 44), 1);
+            int bg = cur ? Ui.ACCENT : (done ? (met ? Ui.ACCENT_SOFT : Ui.WARN_SOFT) : Ui.SURFACE);
+            t.setBackground(Ui.rounded(this, bg, 12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 42), 1);
             lp.leftMargin = lp.rightMargin = Ui.dp(this, 3);
             setRow.addView(t, lp);
         }
@@ -277,21 +299,22 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
             if (manual) {
                 circle.setSub(L.t("geschafft?", "done?"));
                 hint.setText((open ? L.t("Ziel: mindestens ", "Goal: at least ") + target : L.t("Ziel: ", "Goal: ") + target)
-                        + L.t(". Nach dem Satz mit −1 / +1 eintragen, was du geschafft hast.",
+                        + L.t(". Nach dem Set mit −1 / +1 eintragen, was du geschafft hast.",
                         ". After the set, use −1 / +1 to enter what you did."));
             } else {
-                circle.setSub(left > 0 ? L.t("noch ", "") + left + L.t("", " to go")
-                        : (open ? L.t("weiter so!", "keep going!") : L.t("Ziel erreicht", "goal reached")));
-                hint.setText(open ? L.t("Letzter Satz: mindestens " + target + ", gern mehr", "Last set: at least " + target + ", more is welcome")
+                circle.setSub(L.t("Set ", "Set ") + (setIndex + 1) + L.t(" von ", " of ") + reps.length + "  ·  "
+                        + (left > 0 ? L.t("noch ", "") + left + L.t("", " to go")
+                        : (open ? L.t("weiter so!", "keep going!") : L.t("Ziel erreicht", "goal reached"))));
+                hint.setText(open ? L.t("Letztes Set: mindestens " + target + ", gern mehr", "Last set: at least " + target + ", more is welcome")
                         : L.t("Ziel: ", "Goal: ") + target);
             }
-            primary.setText(isLastSet() ? L.t("Training beenden", "Finish workout")
-                    : (manual ? L.t("Satz fertig", "Set done") : L.t("Satz beenden", "End set")));
+            primary.setText(isLastSet() ? L.t("Session beenden", "Finish session")
+                    : (manual ? L.t("Set fertig", "Set done") : L.t("Set beenden", "End set")));
             minus.setVisibility(View.VISIBLE);
             plusOne.setVisibility(manual ? View.VISIBLE : View.GONE);
             plus15.setVisibility(View.GONE);
         } else if (phase == REST) {
-            hint.setText(L.t("Nächster Satz: ", "Next set: ") + plan.targets[setIndex + 1]);
+            hint.setText(L.t("Nächstes Set: ", "Next set: ") + plan.targets[setIndex + 1]);
             primary.setText(L.t("Pause überspringen", "Skip rest"));
             minus.setVisibility(View.GONE);
             plusOne.setVisibility(View.GONE);
@@ -299,14 +322,14 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         }
     }
 
-    static String duration(long ms) {
+    public static String duration(long ms) {
         long s = Math.round(ms / 1000.0);
         if (s >= 3600) return String.format(java.util.Locale.GERMANY, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
         return String.format(java.util.Locale.GERMANY, "%d:%02d", s / 60, s % 60);
     }
 
     /** Kurzer Text mit Dauer, aktiver Zeit und Schnitt pro Wiederholung. */
-    static String metricsText(Session s) {
+    public static String metricsText(Session s) {
         StringBuilder b = new StringBuilder();
         b.append(L.t("Dauer ", "Duration ")).append(duration(s.durationMs()));
         if (s.activeMs() > 0) b.append(L.t("  ·  aktiv ", "  ·  active ")).append(duration(s.activeMs()));
@@ -336,15 +359,16 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
                 settings.setPlanId(ex, next.id);
                 msg = L.t("Alle Ziele geschafft! Nächstes Mal: ", "All goals reached! Next time: ") + next.name;
             } else if (plan.custom()) {
-                msg = L.t("Alle Ziele geschafft! Erhöhe die Werte deines Pegels, wenn es zu leicht war.",
+                msg = L.t("Alle Ziele geschafft! Erhöhe die Werte deines Levels, wenn es zu leicht war.",
                         "All goals reached! Raise your level's values if it was too easy.");
             } else {
-                msg = L.t("Alle Ziele geschafft! Du bist auf dem höchsten Niveau.", "All goals reached! You are at the top level.");
+                msg = L.t("Alle Ziele geschafft! Du bist auf dem höchsten Level.", "All goals reached! You are at the top level.");
             }
         } else {
-            msg = L.t("Nicht alle Ziele erreicht. Der Pegel bleibt gleich.", "Not all goals reached. The level stays the same.");
+            msg = L.t("Nicht alle Ziele erreicht. Das Level bleibt gleich.", "Not all goals reached. The level stays the same.");
         }
-        circle.setColors(0xFFFFE600, 0xFFFFC000);
+        circle.setMode(CounterPadView.DONE);
+        circle.setFooter("");
         circle.setProgress(-1);
         circle.setMain(String.valueOf(total));
         circle.setSub(L.t("gesamt", "total"));
@@ -375,8 +399,8 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         for (int r : reps) done += r;
         if (done == 0) { finish(); return; }
         new AlertDialog.Builder(this)
-                .setTitle(L.t("Training abbrechen?", "Stop workout?"))
-                .setMessage(L.t("Du hast schon " + done + " " + Exercise.name(ex) + " gemacht. Sollen sie gespeichert werden? Der Pegel steigt dabei nicht.",
+                .setTitle(L.t("Session abbrechen?", "Stop session?"))
+                .setMessage(L.t("Du hast schon " + done + " " + Exercise.name(ex) + " gemacht. Sollen sie gespeichert werden? Das Level steigt dabei nicht.",
                         "You already did " + done + " " + Exercise.name(ex) + ". Save them? The level will not go up."))
                 .setPositiveButton(L.t("Speichern", "Save"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {

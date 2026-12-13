@@ -1,149 +1,172 @@
 package app.liegestuetze.stats;
 
 import android.app.Activity;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.Calendar;
 import java.util.List;
-import java.util.Locale;
 
+import app.liegestuetze.L;
+import app.liegestuetze.Ui;
 import app.liegestuetze.data.Exercise;
 import app.liegestuetze.data.Session;
 import app.liegestuetze.data.SessionRepository;
 import app.liegestuetze.data.Settings;
 
 /**
- * REKORD-Bildschirm: Übung wählen, Monats- oder Jahresansicht, Wiederholungen oder Kalorien.
- * Balken sind nach Sätzen eingefärbt; oben stehen Monats- und Jahressumme.
+ * Logbuch: Monat als Kalender-Heatmap (Tag antippen = Details) und Balken nach Sets,
+ * oder Jahr mit Balken pro Monat. Wiederholungen oder Kalorien, Liegestütze oder Klimmzüge.
  */
 public class StatsActivity extends Activity implements SessionRepository.Listener {
 
-    static final int YELLOW = 0xFFFFC107, DARK = 0xFF1E1E1E, GREY = 0xFF8A8A8A;
     private static final String[] MONTHS_DE = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
             "August", "September", "Oktober", "November", "Dezember"};
     private static final String[] MONTHS_EN = {"January", "February", "March", "April", "May", "June", "July",
             "August", "September", "October", "November", "December"};
-    private static final String[] MONTHS = app.liegestuetze.L.en() ? MONTHS_EN : MONTHS_DE;
     private static final String[] MONTHS_SHORT = {"J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"};
 
     private int year, month1;
     private boolean calories, yearView;
     private String exercise;
-    private TextView periodLabel, tabMonth, tabYear, tabReps, tabCalories, tabPush, tabPull, summary, info;
-    private LinearLayout legend;
+    private TextView periodLabel, tabMonth, tabYear, tabReps, tabCalories, tabPush, tabPull;
+    private TextView sumValue, sumLabel, daysValue, daysLabel, timeValue, info, chartTitle, bestLabel, bestValue;
+    private LinearLayout legend, heatCard, bestCard;
+    private HeatmapView heatmap;
     private MonthChartView chart;
-    private float dp;
     private float[][] lastValues = new float[0][0];
+
+    private static String[] months() { return L.en() ? MONTHS_EN : MONTHS_DE; }
 
     @Override
     protected void onCreate(Bundle b) {
+        Ui.init(this);
         super.onCreate(b);
-        dp = getResources().getDisplayMetrics().density;
         Calendar now = Calendar.getInstance();
         year = now.get(Calendar.YEAR);
         month1 = now.get(Calendar.MONTH) + 1;
         exercise = new Settings(this).exercise();
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(DARK);
+        LinearLayout page = Ui.vertical(this);
+        page.addView(Ui.topBar(this, L.t("Logbuch", "Logbook")));
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout root = Ui.vertical(this);
+        int pad = Ui.dp(this, 20);
+        root.setPadding(pad, Ui.dp(this, 8), pad, Ui.dp(this, 24));
+        scroll.addView(root);
+        page.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        // Übung
-        LinearLayout exRow = new LinearLayout(this);
-        tabPush = tab(Exercise.name(Exercise.PUSHUP), new View.OnClickListener() {
+        // Übung und Ansicht
+        LinearLayout r1 = Ui.horizontal(this);
+        LinearLayout exG = Ui.pillGroup(this);
+        tabPush = pill(exG, "Push", new View.OnClickListener() {
             @Override public void onClick(View v) { exercise = Exercise.PUSHUP; refresh(); }
         });
-        tabPull = tab(Exercise.name(Exercise.PULLUP), new View.OnClickListener() {
+        tabPull = pill(exG, "Pull", new View.OnClickListener() {
             @Override public void onClick(View v) { exercise = Exercise.PULLUP; refresh(); }
         });
-        exRow.addView(tabPush, new LinearLayout.LayoutParams(0, px(48), 1));
-        exRow.addView(tabPull, new LinearLayout.LayoutParams(0, px(48), 1));
-        root.addView(exRow);
-
-        // Zeitraum
-        LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.addView(arrow("◀", -1));
-        periodLabel = text("", 18, YELLOW);
-        periodLabel.setGravity(Gravity.CENTER);
-        bar.addView(periodLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        bar.addView(arrow("▶", +1));
-        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(48)));
-
-        LinearLayout modes = new LinearLayout(this);
-        modes.setPadding(px(8), 0, px(8), 0);
-        tabMonth = tab(app.liegestuetze.L.t("Monat", "Month"), new View.OnClickListener() {
+        r1.addView(exG);
+        r1.addView(new View(this), Ui.weight(1));
+        LinearLayout viewG = Ui.pillGroup(this);
+        tabMonth = pill(viewG, L.t("Monat", "Month"), new View.OnClickListener() {
             @Override public void onClick(View v) { yearView = false; refresh(); }
         });
-        tabYear = tab(app.liegestuetze.L.t("Jahr", "Year"), new View.OnClickListener() {
+        tabYear = pill(viewG, L.t("Jahr", "Year"), new View.OnClickListener() {
             @Override public void onClick(View v) { yearView = true; refresh(); }
         });
-        tabReps = tab(app.liegestuetze.L.t("Wiederholungen", "Reps"), new View.OnClickListener() {
+        r1.addView(viewG);
+        root.addView(r1);
+
+        // Zeitraum
+        LinearLayout bar = Ui.horizontal(this);
+        bar.addView(arrow("‹", -1, L.t("Zurück", "Previous")));
+        periodLabel = Ui.title(this, "", 18, Ui.TEXT);
+        periodLabel.setTypeface(Ui.display(this, false));
+        periodLabel.setGravity(Gravity.CENTER);
+        bar.addView(periodLabel, Ui.weight(1));
+        bar.addView(arrow("›", +1, L.t("Weiter", "Next")));
+        root.addView(bar, Ui.fillWidth(this, 0, 14));
+
+        // Kennzahlen
+        LinearLayout tiles = Ui.horizontal(this);
+        TextView[] t1 = tile(tiles, true);
+        sumValue = t1[0]; sumLabel = t1[1];
+        TextView[] t2 = tile(tiles, true);
+        daysValue = t2[0]; daysLabel = t2[1];
+        TextView[] t3 = tile(tiles, false);
+        timeValue = t3[0];
+        t3[1].setText(L.t("Trainingszeit", "Training time"));
+        root.addView(tiles, Ui.fillWidth(this, 0, 14));
+
+        // Heatmap (nur Monat)
+        heatCard = Ui.card(this);
+        heatmap = new HeatmapView(this);
+        heatmap.setOnDayTapListener(new HeatmapView.OnDayTapListener() {
+            @Override public void onDayTapped(int day) { openDay(day); }
+        });
+        heatCard.addView(heatmap);
+        TextView heatHint = Ui.text(this, L.t("Tag antippen für Details", "Tap a day for details"), 12, Ui.MUTED, false);
+        heatHint.setGravity(Gravity.CENTER);
+        heatCard.addView(heatHint, Ui.fillWidth(this, 0, 10));
+        root.addView(heatCard, Ui.fillWidth(this, 0, 12));
+
+        // Bester Tag
+        bestCard = Ui.horizontal(this);
+        bestCard.setBackground(Ui.rounded(this, Ui.SURFACE, 20));
+        bestCard.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
+        LinearLayout bl = Ui.vertical(this);
+        bl.addView(Ui.text(this, L.t("Bester Tag", "Best day"), 12, Ui.MUTED, false));
+        bestLabel = Ui.text(this, "", 15, Ui.TEXT, true);
+        bl.addView(bestLabel);
+        bestCard.addView(bl, Ui.weight(1));
+        bestValue = Ui.title(this, "", 24, Ui.ACCENT_TEXT);
+        bestCard.addView(bestValue);
+        root.addView(bestCard, Ui.fillWidth(this, 0, 10));
+
+        // Balken nach Sets
+        LinearLayout chartCard = Ui.card(this);
+        LinearLayout chartHead = Ui.horizontal(this);
+        chartTitle = Ui.text(this, "", 13, Ui.MUTED, false);
+        chartHead.addView(chartTitle, Ui.weight(1));
+        LinearLayout unitG = Ui.pillGroup(this);
+        unitG.setBackground(Ui.rounded(this, Ui.BG, 20));
+        tabReps = pill(unitG, L.t("Wdh.", "Reps"), new View.OnClickListener() {
             @Override public void onClick(View v) { calories = false; refresh(); }
         });
-        tabCalories = tab(app.liegestuetze.L.t("Kalorien", "Calories"), new View.OnClickListener() {
+        tabCalories = pill(unitG, "kcal", new View.OnClickListener() {
             @Override public void onClick(View v) { calories = true; refresh(); }
         });
-        modes.addView(tabMonth, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(40)));
-        modes.addView(tabYear, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(40)));
-        View gap = new View(this);
-        modes.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
-        modes.addView(tabReps, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(40)));
-        modes.addView(tabCalories, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(40)));
-        root.addView(modes);
-
-        summary = text("", 16, Color.WHITE);
-        summary.setGravity(Gravity.CENTER);
-        summary.setPadding(px(8), px(10), px(8), 0);
-        root.addView(summary);
-        info = text("", 14, GREY);
-        info.setGravity(Gravity.CENTER);
-        info.setPadding(px(8), px(4), px(8), 0);
-        root.addView(info);
-
+        chartHead.addView(unitG);
+        chartCard.addView(chartHead);
         chart = new MonthChartView(this);
         chart.setOnBarTapListener(new MonthChartView.OnBarTapListener() {
-            @Override public void onBarTapped(int i, float[] seg) { showDetail(i, seg); }
+            @Override public void onBarTapped(int i, float[] seg) {
+                if (MonthChartView.total(seg) <= 0) return;
+                if (yearView) { month1 = i + 1; yearView = false; refresh(); }
+                else openDay(i + 1);
+            }
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        lp.setMargins(px(4), px(8), px(12), 0);
-        root.addView(chart, lp);
-
+        chartCard.addView(chart, Ui.fillWidth(this, 220, 10));
         HorizontalScrollView ls = new HorizontalScrollView(this);
-        legend = new LinearLayout(this);
-        legend.setGravity(Gravity.CENTER_VERTICAL);
-        legend.setPadding(px(12), px(8), px(12), 0);
+        ls.setHorizontalScrollBarEnabled(false);
+        legend = Ui.horizontal(this);
+        legend.setPadding(0, Ui.dp(this, 10), 0, 0);
         ls.addView(legend);
-        root.addView(ls);
+        chartCard.addView(ls);
+        root.addView(chartCard, Ui.fillWidth(this, 0, 12));
 
-        Button back = new Button(this);
-        back.setText(app.liegestuetze.L.t("zurück", "back"));
-        back.setAllCaps(false);
-        back.setTextSize(20);
-        back.setTypeface(Typeface.DEFAULT_BOLD);
-        back.setTextColor(Color.BLACK);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(YELLOW);
-        bg.setCornerRadius(px(10));
-        back.setBackground(bg);
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { finish(); }
-        });
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(52));
-        blp.setMargins(px(40), px(14), px(40), px(20));
-        root.addView(back, blp);
+        info = Ui.text(this, "", 13, Ui.MUTED, false);
+        info.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4), 0);
+        root.addView(info);
 
-        setContentView(root);
+        setContentView(page);
         refresh();
     }
 
@@ -153,80 +176,102 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
         runOnUiThread(new Runnable() { @Override public void run() { refresh(); } });
     }
 
+    private void openDay(int day) {
+        Intent i = new Intent(this, DayActivity.class);
+        i.putExtra(DayActivity.EXTRA_DAY, year * 10000 + month1 * 100 + day);
+        i.putExtra(DayActivity.EXTRA_EXERCISE, exercise);
+        startActivity(i);
+    }
+
     private float factor() { return calories ? Exercise.kcal(exercise) : 1f; }
 
-    private String unit() { return calories ? "kcal" : Exercise.name(exercise); }
+    private String unit() { return calories ? "kcal" : L.t("Wdh.", "reps"); }
 
     private void refresh() {
         List<Session> sessions = Exercise.filter(SessionRepository.get(this).getSessions(), exercise);
-        styleTab(tabPush, Exercise.PUSHUP.equals(exercise));
-        styleTab(tabPull, Exercise.PULLUP.equals(exercise));
-        styleTab(tabMonth, !yearView);
-        styleTab(tabYear, yearView);
-        styleTab(tabReps, !calories);
-        styleTab(tabCalories, calories);
+        Ui.stylePill(this, tabPush, Exercise.PUSHUP.equals(exercise));
+        Ui.stylePill(this, tabPull, Exercise.PULLUP.equals(exercise));
+        Ui.stylePill(this, tabMonth, !yearView);
+        Ui.stylePill(this, tabYear, yearView);
+        Ui.stylePill(this, tabReps, !calories);
+        Ui.stylePill(this, tabCalories, calories);
 
-        float monthSum = Stats.sum(Stats.monthStacked(sessions, year, month1, factor()));
-        float[][] yearValues = Stats.yearStacked(sessions, year, factor());
-        float yearSum = Stats.sum(yearValues);
         if (yearView) {
             periodLabel.setText(String.valueOf(year));
-            lastValues = yearValues;
+            lastValues = Stats.yearStacked(sessions, year, factor());
             chart.setValues(lastValues, MONTHS_SHORT, 1);
+            chartTitle.setText(L.t("Pro Monat, nach Sets", "Per month, by set"));
         } else {
-            periodLabel.setText(MONTHS[month1 - 1] + " " + year);
+            periodLabel.setText(months()[month1 - 1] + " " + year);
             lastValues = Stats.monthStacked(sessions, year, month1, factor());
-            chart.setValues(lastValues, null, 2);
+            chart.setValues(lastValues, null, 5);
+            chartTitle.setText(L.t("Pro Tag, nach Sets", "Per day, by set"));
+            heatmap.setMonth(year, month1, Stats.monthValues(sessions, year, month1, calories));
         }
-        summary.setText(MONTHS[month1 - 1] + ": " + Stats.fmt(monthSum) + "   ·   " + app.liegestuetze.L.t("Jahr ", "Year ") + year + ": " + Stats.fmt(yearSum) + " " + unit()
-                + "\n" + timeLine(sessions));
-        int active = 0;
-        for (float[] row : lastValues) if (MonthChartView.total(row) > 0) active++;
-        info.setText(yearView
-                ? active + app.liegestuetze.L.t((active == 1 ? " Monat" : " Monate") + " mit Training. Balken antippen für Details.", (active == 1 ? " month" : " months") + " with training. Tap a bar for details.")
-                : active + app.liegestuetze.L.t((active == 1 ? " Trainingstag" : " Trainingstage") + ". Balken antippen für Details.", (active == 1 ? " training day" : " training days") + ". Tap a bar for details."));
+        heatCard.setVisibility(yearView ? View.GONE : View.VISIBLE);
+
+        float sum = Stats.sum(lastValues);
+        sumValue.setText(Stats.fmt(Math.round(sum * 10) / 10f));
+        sumLabel.setText(calories ? "kcal" : L.t("Wiederholungen", "Reps"));
+        int active = 0, best = -1;
+        float bestV = 0;
+        for (int i = 0; i < lastValues.length; i++) {
+            float t = MonthChartView.total(lastValues[i]);
+            if (t > 0) active++;
+            if (t > bestV) { bestV = t; best = i; }
+        }
+        daysValue.setText(String.valueOf(active));
+        daysLabel.setText(yearView ? L.t("Monate aktiv", "Active months") : L.t("Tage aktiv", "Active days"));
+        timeValue.setText(hm(periodTime(sessions)));
+
+        if (best >= 0) {
+            bestCard.setVisibility(View.VISIBLE);
+            bestLabel.setText(yearView ? months()[best] + " " + year : dayLabel(year, month1, best + 1));
+            bestValue.setText(Stats.fmt(Math.round(bestV * 10) / 10f));
+        } else {
+            bestCard.setVisibility(View.GONE);
+        }
+        info.setText(timeLine(sessions));
         buildLegend();
     }
 
-    /** Trainingszeit (Sessiondauer inkl. Pausen) im Monat/Jahr/gesamt und Schnitt pro Wiederholung. */
+    static String dayLabel(int y, int m, int d) {
+        Calendar c = Calendar.getInstance();
+        c.clear();
+        c.set(y, m - 1, d);
+        String[] wd = L.en() ? new String[]{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}
+                : new String[]{"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
+        String w = wd[c.get(Calendar.DAY_OF_WEEK) - 1];
+        return L.en() ? w + " " + m + "/" + d : w + " " + d + "." + m + ".";
+    }
+
+    /** Trainingszeit (inkl. Pausen) im gewählten Monat bzw. Jahr. */
+    private long periodTime(List<Session> sessions) {
+        long t = 0;
+        for (Session s : sessions) {
+            int k = Stats.dayKey(s.startedAt);
+            if (k / 10000 != year) continue;
+            if (yearView || (k / 100) % 100 == month1) t += s.durationMs();
+        }
+        return t;
+    }
+
+    /** Trainingszeit gesamt und Schnitt pro Wiederholung. */
     private String timeLine(List<Session> sessions) {
-        long month = 0, yearT = 0, all = 0, repSum = 0;
+        long all = 0, repSum = 0;
         int repN = 0;
         for (Session s : sessions) {
-            long d = s.durationMs();
-            all += d;
-            int k = Stats.dayKey(s.startedAt);
-            if (k / 10000 == year) {
-                yearT += d;
-                if ((k / 100) % 100 == month1) month += d;
-            }
+            all += s.durationMs();
             for (long r : s.repDurations()) { repSum += r; repN++; }
         }
-        String line = app.liegestuetze.L.t("Trainingszeit: Monat ", "Training time: month ") + hm(month)
-                + app.liegestuetze.L.t(" · Jahr ", " · year ") + hm(yearT)
-                + app.liegestuetze.L.t(" · gesamt ", " · total ") + hm(all);
-        if (repN > 0) line += String.format(app.liegestuetze.L.locale(), app.liegestuetze.L.t("\nØ %.1f s pro Wiederholung", "\nØ %.1f s per rep"), repSum / 1000.0 / repN);
+        String line = L.t("Trainingszeit gesamt: ", "Total training time: ") + hm(all);
+        if (repN > 0) line += String.format(L.locale(), L.t("  ·  Ø %.1f s pro Wiederholung", "  ·  Ø %.1f s per rep"), repSum / 1000.0 / repN);
         return line;
     }
 
     private static String hm(long ms) {
         long m = Math.round(ms / 60000.0);
         return m >= 60 ? (m / 60) + " h " + (m % 60) + " min" : m + " min";
-    }
-
-    private void showDetail(int i, float[] seg) {
-        float t = MonthChartView.total(seg);
-        if (t <= 0) { refresh(); return; }
-        StringBuilder sb = new StringBuilder();
-        sb.append(yearView ? MONTHS[i] : (app.liegestuetze.L.en() ? month1 + "/" + (i + 1) : (i + 1) + "." + month1 + ".")).append(": ").append(Stats.fmt(t)).append(" ").append(unit()).append("  (");
-        boolean first = true;
-        for (int k = 0; k < seg.length; k++) {
-            if (seg[k] <= 0) continue;
-            if (!first) sb.append(", ");
-            sb.append(MonthChartView.segName(k)).append(' ').append(Stats.fmt(seg[k]));
-            first = false;
-        }
-        info.setText(sb.append(')').toString());
     }
 
     private void buildLegend() {
@@ -236,19 +281,34 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
         for (int k = 0; k < Stats.SEGMENTS; k++) {
             if (!used[k]) continue;
             View sw = new View(this);
-            sw.setBackgroundColor(MonthChartView.SEG_COLORS[k]);
-            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(px(12), px(12));
-            sl.rightMargin = px(4);
+            sw.setBackground(Ui.rounded(this, MonthChartView.SEG_COLORS[k], 3));
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Ui.dp(this, 10), Ui.dp(this, 10));
+            sl.rightMargin = Ui.dp(this, 5);
             legend.addView(sw, sl);
-            TextView t = text(MonthChartView.segName(k), 13, GREY);
-            t.setPadding(0, 0, px(12), 0);
+            TextView t = Ui.text(this, MonthChartView.segName(k), 12, Ui.MUTED, false);
+            t.setPadding(0, 0, Ui.dp(this, 12), 0);
             legend.addView(t);
         }
     }
 
-    private TextView arrow(String s, final int delta) {
-        TextView t = text(s, 20, YELLOW);
-        t.setPadding(px(16), px(8), px(16), px(8));
+    private TextView[] tile(LinearLayout row, boolean gapRight) {
+        LinearLayout t = Ui.vertical(this);
+        t.setBackground(Ui.rounded(this, Ui.SURFACE, 18));
+        t.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12));
+        TextView v = Ui.title(this, "", 20, Ui.TEXT);
+        v.setSingleLine(true);
+        TextView l = Ui.text(this, "", 12, Ui.MUTED, false);
+        t.addView(v);
+        t.addView(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        if (gapRight) lp.rightMargin = Ui.dp(this, 8);
+        row.addView(t, lp);
+        return new TextView[]{v, l};
+    }
+
+    private TextView arrow(String s, final int delta, String desc) {
+        TextView t = Ui.roundButton(this, s, desc);
+        t.setTextSize(24);
         t.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (yearView) {
@@ -264,27 +324,10 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
         return t;
     }
 
-    private TextView tab(String s, View.OnClickListener l) {
-        TextView t = text(s, 16, YELLOW);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(px(12), 0, px(12), 0);
+    private TextView pill(LinearLayout group, String s, View.OnClickListener l) {
+        TextView t = Ui.pill(this, s);
         t.setOnClickListener(l);
+        group.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 38)));
         return t;
     }
-
-    private void styleTab(TextView t, boolean active) {
-        t.setBackgroundColor(active ? YELLOW : Color.TRANSPARENT);
-        t.setTextColor(active ? Color.BLACK : YELLOW);
-    }
-
-    private TextView text(String s, int sp, int color) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        return t;
-    }
-
-    private int px(int v) { return Math.round(v * dp); }
 }

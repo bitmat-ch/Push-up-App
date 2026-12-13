@@ -30,6 +30,7 @@
         <activity android:name=".CalibrationActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name="app.liegestuetze.stats.StatsActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name="app.liegestuetze.stats.DayActivity" android:exported="false" android:screenOrientation="portrait" />
         <receiver android:name="app.liegestuetze.reminder.ReminderReceiver" android:exported="false" />
         <receiver android:name="app.liegestuetze.reminder.ReminderBootReceiver" android:exported="true">
             <intent-filter>

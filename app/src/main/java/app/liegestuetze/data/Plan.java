@@ -10,10 +10,10 @@ import org.json.JSONObject;
  */
 public final class Plan {
     public static final String[] DIFF_KEY = {"E", "N", "H"};
-    public static final String[] DIFF_NAME = {"Einfacher", "Normal", "Hart"};
+    public static final String[] DIFF_NAME = {"Basis", "Plus", "Max"};
 
     public static String diffName(int d) {
-        return app.liegestuetze.L.en() ? new String[]{"Easy", "Normal", "Hard"}[d] : DIFF_NAME[d];
+        return app.liegestuetze.L.en() ? new String[]{"Base", "Plus", "Max"}[d] : DIFF_NAME[d];
     }
 
     public final String id;
