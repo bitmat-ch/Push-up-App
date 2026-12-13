@@ -15,31 +15,19 @@ Signiert mit keystore/release.jks (nicht im Repo, Passwort per KS_PASS=... über
 sonst lässt Android das Update nicht über die alte Version installieren.
 Keine Lambdas verwenden (dx kann sie nicht).
 
-## Stand 0.2.0
-- Übungen: Liegestütze (Zählen per Nasentipp/Näherungssensor) und Klimmzüge (Wiederholungen pro Satz von Hand eintragen).
-- Liegestütz-Niveaus 1-1 bis 8-3 (Einfacher/Normal/Hart) mit den echten Werten der alten App. Pause: x-1 60 s, x-2 90 s, x-3 120 s.
-- Aufstieg nach erfülltem Training: gleiche Schwierigkeit, nächste Stufe (x-1 -> x-2 -> x-3 -> (x+1)-1).
-- Jeder Pegel ist bearbeitbar (Sätze, Wiederholungen, Pause, letzter Satz offen); eigene Pegel mit Vorlagen aus dem Maximaltest (data/Presets.java).
-- Statistik je Übung: Monats- und Jahresansicht, Monats- und Jahressumme, Balken nach Sätzen eingefärbt.
+## Release
+Releases baut GitHub Actions (`.github/workflows/release.yml`), nicht der eigene Rechner:
 
-## Stand 0.2.3
-- CSV-Export (Einstellungen -> Als CSV exportieren): eine Zeile pro Training, Spalten Datum;Uhrzeit;Übung;Art;Pegel;Gesamt;Ziel gesamt;Ziel erreicht;Satz 1..n;Ziel Satz 1..n. Trennzeichen ";", UTF-8 mit BOM.
-- Freies Training mit mehreren Sätzen ("Neuer Satz"). Rekord im freien Training = meiste Wiederholungen in einem Satz.
+1. Version in `BuildInfo.java` setzen und die Änderungen in `CHANGELOG.md` unter `## [x.y.z]` eintragen (aus `[Unreleased]` verschieben).
+2. Committen, dann Tag pushen: `git tag v0.6.0 && git push origin v0.6.0`
+3. Der Workflow prüft, dass Tag, `BuildInfo.VERSION` und Changelog zusammenpassen, baut und signiert die APK
+   und legt ein GitHub-Release mit `repz-x.y.z.apk` und dem Changelog-Abschnitt als Text an.
 
-## Stand 0.3.0
-- Maximaltest auf der Startseite (je Übung): ein Satz so viele wie möglich, wird als Session "TEST" gespeichert.
-- Empfehlung (data/Recommender.java): Einstiegspegel x-1 mit dem meisten Volumen, dessen größter Satz <= 70 % des Maximums ist. Alternativ eigener Pegel mit vorbelegtem Maximum.
+`versionCode` wird aus der Version berechnet (0.5.0 → 500, 1.2.3 → 10203) und steigt so mit jedem Release.
+Signiert wird mit demselben `release.jks`, hinterlegt als Repository-Secrets `KEYSTORE_BASE64` (Keystore, base64) und `KS_PASS`.
+Jeder Pull Request wird zusätzlich gebaut (`ci.yml`, mit Wegwerf-Schlüssel), damit ein kaputter Build vor dem Release auffällt.
 
-## Stand 0.4.0
-- Zweisprachig: Deutsch/Englisch (Einstellungen > Sprache, Standard = Systemsprache). Texte über L.t("de","en").
-- Ziele: Monats- und Jahresziel je Übung (Tipp auf das Zielfeld der Startseite), Anzeige "noch X pro Tag" inkl. heute, Vorsprung/Rückstand.
-- Metriken: Zeitstempel je Wiederholung, Satzbeginn/-ende, Sessiondauer; Statistik zeigt Trainingszeit Monat/Jahr/gesamt und Sekunden pro Wiederholung.
-- Export: Trainings-CSV, Detail-CSV (eine Zeile pro Wiederholung), FIT-Dateien für Strava/Garmin. GPX passt nicht (reines GPS-Format); FIT trägt Sätze (set-Message, Kategorie push_up/pull_up) ohne GPS. Strava: Upload über strava.com/upload/select.
-- Automatischer Export in einen wählbaren Ordner (Storage Access Framework) nach jedem Training.
-- Geführter Modus (Tempo unten-Pause-oben-Pause in s, Ton-Signale), Expert-Parameter pro Pegel. Vorgaben nach Wilk et al. 2021 (PMC8310485): Niveau 1-3 3-1-1-0, 4-6 2-0-1-0, 7-8 1-0-1-0, Klimmzüge 2-0-1-1.
-- Sensor-Kalibrierung: Fern/Nah messen -> Schwelle in der Mitte, Zählsperre 200-1500 ms. Viele Handys liefern nur 0/5 cm (binär), dann bringt die Schwelle nichts, die Sperre schon.
-- Daten zurücksetzen: nur Trainings oder alles (zweistufige Bestätigung).
-- build.sh bricht bei javac-Fehlern ab.
+Was sich wann geändert hat: [CHANGELOG.md](CHANGELOG.md), Downloads unter [Releases](../../releases).
 
 ## Annahmen
 - Klimmzug-Niveaus: Liegestütz-Werte x 0,35 (geschätzt, mit ≈ markiert, frei änderbar). Start: Niveau 1-1 (Normal).
@@ -50,11 +38,3 @@ Keine Lambdas verwenden (dx kann sie nicht).
 - Daten nur lokal (files/sessions.json, Pegel in SharedPreferences "plans").
 - Alte Trainings ohne Zeitstempel: FIT schätzt 2 s pro Wiederholung und 60 s Pause.
 - Zielanzeige pro Tag = ceil(Rest / verbleibende Tage inkl. heute).
-
-## Stand 0.5.0: Design „Nachtlauf“
-- Eigenes Design: dunkel mit Mint-Akzent (#3DDC97), heller Modus; Erscheinungsbild in den Einstellungen (wie System / Dunkel / Hell). Farben und Helfer in `Ui.java` (`Ui.init(this)` vor `super.onCreate`).
-- Titelschrift Sora (assets/fonts, SIL OFL), App-Name „repz“, neues Icon.
-- Begriffe: Session (Training), Freies Set (Praxis), Logbuch (Statistik), Level x.y · Basis/Plus/Max (Niveau/Pegel), Set (Satz), Peak (Rekord), Max-Check (Maximaltest), Push/Pull.
-- Startseite: Ring „heute“, Peak/Ø/Gesamt, Ziele, Wochenbalken, „Session starten“, Kacheln.
-- Zählen: große Tippfläche (`CounterPadView`) von der Set-Leiste bis unten; die ganze Zone über der Zahl zählt mit.
-- Logbuch: Monats-Heatmap, Balken nach Sets, Tag antippen = Tagesdetails (`stats/DayActivity`: Sets mit Ziel, Zeiten pro Set, Dauer).
