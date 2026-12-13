@@ -41,8 +41,8 @@ public class ReminderReceiver extends BroadcastReceiver {
                 ? new Notification.Builder(ctx, ReminderScheduler.CHANNEL_ID)
                 : new Notification.Builder(ctx);
         b.setSmallIcon(android.R.drawable.ic_popup_reminder)
-                .setContentTitle(app.liegestuetze.L.t("Zeit für dein Training", "Time for your workout"))
-                .setContentText(app.liegestuetze.L.t("Heute noch kein Training. Deine Sätze warten.", "No workout yet today. Your sets are waiting."))
+                .setContentTitle(app.liegestuetze.L.t("Zeit für deine Session", "Time for your session"))
+                .setContentText(app.liegestuetze.L.t("Heute noch keine Session. Deine Sets warten.", "No session yet today. Your sets are waiting."))
                 .setAutoCancel(true);
         if (tap != null) b.setContentIntent(tap);
         try {

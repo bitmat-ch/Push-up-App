@@ -47,6 +47,7 @@ public class PlanEditActivity extends Activity {
     private TextView presetDesc, sumView;
 
     @Override protected void onCreate(Bundle b) {
+        Ui.init(this);
         super.onCreate(b);
         settings = new Settings(this);
         ex = settings.exercise();
@@ -55,7 +56,7 @@ public class PlanEditActivity extends Activity {
 
         LinearLayout root = Ui.vertical(this);
         root.setBackgroundColor(Ui.BG);
-        root.addView(Ui.topBar(this, original == null ? L.t("Neuer Pegel", "New level") : L.t("Pegel bearbeiten", "Edit level")));
+        root.addView(Ui.topBar(this, original == null ? L.t("Neues Level", "New level") : L.t("Level bearbeiten", "Edit level")));
         ScrollView scroll = new ScrollView(this);
         LinearLayout c = Ui.vertical(this);
         int p = Ui.dp(this, 20);
@@ -70,7 +71,7 @@ public class PlanEditActivity extends Activity {
         presetSpinner = new Spinner(this, Spinner.MODE_DIALOG);
         ArrayAdapter<String> ad = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, Presets.names());
         presetSpinner.setAdapter(ad);
-        presetSpinner.setBackground(Ui.rounded(this, 0xFF2E2E2E, 8));
+        presetSpinner.setBackground(Ui.rounded(this, Ui.SURFACE, 12));
         presetSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int pos, long id) {
                 presetDesc.setText(Presets.descriptions()[pos]);
@@ -87,7 +88,7 @@ public class PlanEditActivity extends Activity {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(this, 90), ViewGroup.LayoutParams.WRAP_CONTENT);
         mlp.leftMargin = Ui.dp(this, 10);
         maxRow.addView(maxEdit, mlp);
-        Button apply = Ui.dark(this, L.t("Übernehmen", "Apply"));
+        Button apply = Ui.secondary(this, L.t("Übernehmen", "Apply"));
         apply.setTextSize(16);
         apply.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { applyPreset(); }
@@ -98,12 +99,12 @@ public class PlanEditActivity extends Activity {
         c.addView(maxRow, Ui.fillWidth(this, 0, 8));
 
         // Sätze
-        c.addView(section(L.t("Sätze und Wiederholungen", "Sets and reps")));
+        c.addView(section(L.t("Sets und Wiederholungen", "Sets and reps")));
         setsBox = Ui.vertical(this);
         c.addView(setsBox);
         sumView = Ui.text(this, "", 14, Ui.MUTED, false);
         c.addView(sumView, Ui.fillWidth(this, 0, 4));
-        Button addSet = Ui.dark(this, L.t("+ Satz", "+ Set"));
+        Button addSet = Ui.secondary(this, L.t("+ Set", "+ Set"));
         addSet.setTextSize(16);
         addSet.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -113,25 +114,24 @@ public class PlanEditActivity extends Activity {
         });
         c.addView(addSet, Ui.fillWidth(this, 48, 8));
         openBox = new CheckBox(this);
-        openBox.setText(L.t("Letzter Satz offen („mindestens“, so viele wie möglich)", "Last set open (“at least”, as many as possible)"));
+        openBox.setText(L.t("Letztes Set offen („mindestens“, so viele wie möglich)", "Last set open (“at least”, as many as possible)"));
         openBox.setTextColor(Ui.TEXT);
         openBox.setTextSize(16);
-        openBox.setButtonTintList(ColorStateList.valueOf(Ui.YELLOW));
         openBox.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean v) { renderSets(); }
         });
         c.addView(openBox, Ui.fillWidth(this, 0, 8));
 
         // Pause
-        c.addView(section(L.t("Pause zwischen den Sätzen (Sekunden)", "Rest between sets (seconds)")));
+        c.addView(section(L.t("Pause zwischen den Sets (Sekunden)", "Rest between sets (seconds)")));
         LinearLayout restRow = Ui.horizontal(this);
         restEdit = edit(InputType.TYPE_CLASS_NUMBER);
         restRow.addView(restEdit, new LinearLayout.LayoutParams(Ui.dp(this, 90), ViewGroup.LayoutParams.WRAP_CONTENT));
         int[] quick = {30, 60, 90, 120};
         for (final int q : quick) {
-            TextView t = Ui.text(this, q + "", 16, Ui.YELLOW, true);
+            TextView t = Ui.text(this, q + "", 16, Ui.ACCENT_TEXT, true);
             t.setGravity(Gravity.CENTER);
-            t.setBackground(Ui.rounded(this, Ui.ROW, 8));
+            t.setBackground(Ui.rounded(this, Ui.SURFACE, 8));
             t.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { restEdit.setText(String.valueOf(q)); }
             });
@@ -143,11 +143,11 @@ public class PlanEditActivity extends Activity {
 
         // Experten: Tempo für den geführten Modus
         c.addView(section(L.t("Experten: Tempo im geführten Modus (Sekunden)", "Expert: tempo in guided mode (seconds)")));
-        c.addView(Ui.text(this, L.t("Gilt, wenn der geführte Modus an ist (Einstellungen oder \u201eTempo\u201c-Knopf im Training). 0 = Phase überspringen.",
+        c.addView(Ui.text(this, L.t("Gilt, wenn der geführte Modus an ist (Einstellungen oder \u201eTempo\u201c-Knopf in der Session). 0 = Phase überspringen.",
                 "Used when guided mode is on (settings or the \u201cTempo\u201d button during training). 0 = skip phase."), 14, Ui.MUTED, false));
         tempoBox = Ui.vertical(this);
         c.addView(tempoBox);
-        TextView tempoReset = Ui.text(this, L.t("Empfohlenes Tempo einsetzen", "Use recommended tempo"), 15, Ui.YELLOW, true);
+        TextView tempoReset = Ui.text(this, L.t("Empfohlenes Tempo einsetzen", "Use recommended tempo"), 15, Ui.ACCENT_TEXT, true);
         tempoReset.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 4));
         tempoReset.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -158,19 +158,19 @@ public class PlanEditActivity extends Activity {
         c.addView(tempoReset);
 
         // Aktionen
-        Button save = Ui.yellow(this, L.t("Speichern", "Save"));
+        Button save = Ui.primary(this, L.t("Speichern", "Save"));
         save.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { save(false); }
         });
         c.addView(save, Ui.fillWidth(this, 56, 28));
         if (original != null) {
-            Button use = Ui.yellow(this, L.t("Speichern und wählen", "Save and select"));
+            Button use = Ui.primary(this, L.t("Speichern und wählen", "Save and select"));
             use.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { save(true); }
             });
             c.addView(use, Ui.fillWidth(this, 56, 12));
             if (original.custom() || original.modified) {
-                Button del = Ui.dark(this, original.custom() ? L.t("Pegel löschen", "Delete level") : L.t("Auf Originalwerte zurücksetzen", "Reset to original values"));
+                Button del = Ui.secondary(this, original.custom() ? L.t("Level löschen", "Delete level") : L.t("Auf Originalwerte zurücksetzen", "Reset to original values"));
                 del.setTextSize(16);
                 del.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) { confirmDelete(); }
@@ -191,7 +191,7 @@ public class PlanEditActivity extends Activity {
             rest = original.restSeconds;
             open = original.lastSetOpen;
         } else {
-            nameEdit.setText(L.t("Mein Pegel", "My level"));
+            nameEdit.setText(L.t("Mein Level", "My level"));
             int[] def = Presets.build(0, Exercise.PULLUP.equals(ex) ? 8 : 30, ex).targets;
             for (int v : def) targets.add(v);
             rest = Exercise.PULLUP.equals(ex) ? 90 : 60;
@@ -240,11 +240,11 @@ public class PlanEditActivity extends Activity {
             LinearLayout row = Ui.horizontal(this);
             row.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
             boolean last = i == targets.size() - 1;
-            row.addView(Ui.text(this, L.t("Satz ", "Set ") + (i + 1) + (last && openBox.isChecked() ? L.t(" (mind.)", " (min.)") : ""), 16, Ui.TEXT, false), Ui.weight(1));
+            row.addView(Ui.text(this, L.t("Set ", "Set ") + (i + 1) + (last && openBox.isChecked() ? L.t(" (mind.)", " (min.)") : ""), 16, Ui.TEXT, false), Ui.weight(1));
             row.addView(stepBtn("−", new View.OnClickListener() {
                 @Override public void onClick(View v) { targets.set(idx, Math.max(1, targets.get(idx) - 1)); renderSets(); }
             }));
-            TextView val = Ui.text(this, String.valueOf(targets.get(i)), 20, Ui.YELLOW, true);
+            TextView val = Ui.text(this, String.valueOf(targets.get(i)), 20, Ui.ACCENT_TEXT, true);
             val.setGravity(Gravity.CENTER);
             row.addView(val, new LinearLayout.LayoutParams(Ui.dp(this, 56), ViewGroup.LayoutParams.WRAP_CONTENT));
             row.addView(stepBtn("+", new View.OnClickListener() {
@@ -260,7 +260,7 @@ public class PlanEditActivity extends Activity {
             row.addView(del);
             setsBox.addView(row);
         }
-        sumView.setText(L.t(targets.size() + " Sätze, zusammen " + sum + " Wiederholungen", targets.size() + " sets, " + sum + " reps in total"));
+        sumView.setText(L.t(targets.size() + " Sets, zusammen " + sum + " Wiederholungen", targets.size() + " sets, " + sum + " reps in total"));
     }
 
     private void renderTempo() {
@@ -276,7 +276,7 @@ public class PlanEditActivity extends Activity {
             row.addView(stepBtn("\u2212", new View.OnClickListener() {
                 @Override public void onClick(View v) { tempo[idx] = Math.max(0, tempo[idx] - 1); renderTempo(); }
             }));
-            TextView val = Ui.text(this, tempo[i] + " s", 18, Ui.YELLOW, true);
+            TextView val = Ui.text(this, tempo[i] + " s", 18, Ui.ACCENT_TEXT, true);
             val.setGravity(Gravity.CENTER);
             row.addView(val, new LinearLayout.LayoutParams(Ui.dp(this, 56), ViewGroup.LayoutParams.WRAP_CONTENT));
             row.addView(stepBtn("+", new View.OnClickListener() {
@@ -287,9 +287,9 @@ public class PlanEditActivity extends Activity {
     }
 
     private TextView stepBtn(String s, View.OnClickListener l) {
-        TextView t = Ui.text(this, s, 22, Ui.DARK, true);
+        TextView t = Ui.text(this, s, 22, Ui.ON_ACCENT, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(Ui.rounded(this, Ui.YELLOW, 8));
+        t.setBackground(Ui.rounded(this, Ui.ACCENT, 12));
         t.setOnClickListener(l);
         t.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 40)));
         return t;
@@ -302,7 +302,7 @@ public class PlanEditActivity extends Activity {
         int[] t = new int[targets.size()];
         for (int i = 0; i < t.length; i++) t[i] = targets.get(i);
         String name = nameEdit.getText().toString().trim();
-        if (name.length() == 0) name = L.t("Mein Pegel", "My level");
+        if (name.length() == 0) name = L.t("Mein Level", "My level");
         Plan p;
         if (original == null) {
             p = new Plan(PlanStore.newCustomId(), ex, name, t, r, openBox.isChecked(), 0, 0, 0, false, false);
@@ -322,7 +322,7 @@ public class PlanEditActivity extends Activity {
     private void confirmDelete() {
         final boolean custom = original.custom();
         new AlertDialog.Builder(this)
-                .setTitle(custom ? L.t("Pegel löschen?", "Delete level?") : L.t("Zurücksetzen?", "Reset?"))
+                .setTitle(custom ? L.t("Level löschen?", "Delete level?") : L.t("Zurücksetzen?", "Reset?"))
                 .setMessage(custom ? L.t(original.name + " wird gelöscht. Bisherige Trainings bleiben erhalten.", original.name + " will be deleted. Past workouts are kept.")
                         : L.t("Die Originalwerte von " + original.name + " werden wiederhergestellt.", "The original values of " + original.name + " will be restored."))
                 .setPositiveButton(custom ? L.t("Löschen", "Delete") : L.t("Zurücksetzen", "Reset"), new DialogInterface.OnClickListener() {
@@ -348,7 +348,7 @@ public class PlanEditActivity extends Activity {
         e.setTextColor(Ui.TEXT);
         e.setHintTextColor(Ui.MUTED);
         e.setTextSize(18);
-        e.setBackgroundTintList(ColorStateList.valueOf(Ui.YELLOW));
+        e.setBackgroundTintList(ColorStateList.valueOf(Ui.ACCENT_TEXT));
         e.setSingleLine(true);
         return e;
     }

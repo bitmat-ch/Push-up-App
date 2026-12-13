@@ -84,7 +84,7 @@ public final class PlanStore {
                     for (int k = 0; k < t.length; k++) {
                         t[k] = pull ? Math.max(1, (int) Math.round(src[k] * PULLUP_FACTOR)) : src[k];
                     }
-                    String name = app.liegestuetze.L.t("Niveau ", "Level ") + l + "-" + s + " (" + Plan.diffName(d) + ")";
+                    String name = "Level " + l + "." + s + " \u00b7 " + Plan.diffName(d);
                     list.add(new Plan(builtinId(ex, l, s, d), ex, name, t, restForStep(s), true, l, s, d, pull, false));
                 }
             }
@@ -99,7 +99,7 @@ public final class PlanStore {
         for (int i = 0; i < custom.length(); i++) {
             JSONObject o = custom.optJSONObject(i);
             if (o == null) continue;
-            out.add(new Plan(o.optString("id"), ex, o.optString("name", "Eigener Pegel"), Plan.targetsFrom(o),
+            out.add(new Plan(o.optString("id"), ex, o.optString("name", "Eigenes Level"), Plan.targetsFrom(o),
                     o.optInt("rest", 60), o.optBoolean("open", true), 0, 0, 0, false, false, Plan.tempoFrom(o)));
         }
         JSONObject overrides = readObject("overrides_" + ex);

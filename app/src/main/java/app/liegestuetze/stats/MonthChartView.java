@@ -16,10 +16,10 @@ public class MonthChartView extends View {
     public interface OnBarTapListener { void onBarTapped(int index, float[] segments); }
 
     /** Farben für Satz 1..5, Satz 6+, Praxis. */
-    public static final int[] SEG_COLORS = {0xFFFFC107, 0xFFFF7A00, 0xFF66BB6A, 0xFF29B6F6, 0xFFAB47BC, 0xFF8D8D8D, 0xFFEEEEEE};
+    public static final int[] SEG_COLORS = {0xFF3DDC97, 0xFF2BB3C0, 0xFF5B8DEF, 0xFF9B7BEA, 0xFFE879B9, 0xFFF2A65A, 0xFF8A94A6};
     public static String segName(int k) {
-        if (k == Stats.SEG_PRAXIS) return app.liegestuetze.L.t("Praxis/Test", "Practice/test");
-        return app.liegestuetze.L.t("Satz ", "Set ") + (k + 1) + (k == 5 ? "+" : "");
+        if (k == Stats.SEG_PRAXIS) return app.liegestuetze.L.t("Freies Set/Max-Check", "Open set/max check");
+        return app.liegestuetze.L.t("Set ", "Set ") + (k + 1) + (k == 5 ? "+" : "");
     }
 
     private float[][] values = new float[30][Stats.SEGMENTS];
@@ -37,13 +37,13 @@ public class MonthChartView extends View {
     public MonthChartView(Context ctx) {
         super(ctx);
         dp = ctx.getResources().getDisplayMetrics().density;
-        grid.setColor(0x22FFFFFF);
-        axis.setColor(0x66FFFFFF);
-        label.setColor(0xFFBBBBBB);
+        grid.setColor(app.liegestuetze.Ui.LINE);
+        axis.setColor(app.liegestuetze.Ui.MUTED);
+        label.setColor(app.liegestuetze.Ui.MUTED);
         label.setTextSize(12 * ctx.getResources().getDisplayMetrics().scaledDensity);
-        top.setColor(0xFFDDDDDD);
+        top.setColor(app.liegestuetze.Ui.TEXT);
         top.setTextSize(10 * ctx.getResources().getDisplayMetrics().scaledDensity);
-        sel.setColor(0x33FFFFFF);
+        sel.setColor(app.liegestuetze.Ui.dark ? 0x33FFFFFF : 0x1A000000);
     }
 
     /** labels: Beschriftung je Balken (null = 1..n), every: nur jede n-te Beschriftung zeigen. */

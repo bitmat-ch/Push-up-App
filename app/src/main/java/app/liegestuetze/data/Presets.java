@@ -21,7 +21,7 @@ public final class Presets {
     };
 
     private static final String[] DESCRIPTIONS_EN = {
-            "Like the old app and the hundred push-ups program: 5 sets at 50 to 75 % of your max, the last one as many as possible. 60 s rest, 3 days a week.",
+            "Like the hundred push-ups program: 5 sets at 50 to 75 % of your max, the last one as many as possible. 60 s rest, 3 days a week.",
             "Count up to about a third of your max and back down. Short rests (20 to 30 s), lots of volume without failure.",
             "10 small sets at about 30 % of your max, one per minute. Good for technique and rep count.",
             "4 sets at 55 to 65 % of your max, the last one as many as possible. 90 s rest (pull-ups 2 min). For strength and muscle.",
@@ -29,19 +29,19 @@ public final class Presets {
     };
 
     public static final String[] NAMES = {
-            "Stufenplan: 5 Sätze, letzter Satz offen",
+            "Stufenplan: 5 Sets, letztes Set offen",
             "Pyramide: hoch und wieder runter",
-            "Volumen: 10 Sätze im Minutentakt",
-            "Kraft: 4 schwere Sätze",
+            "Volumen: 10 Sets im Minutentakt",
+            "Kraft: 4 schwere Sets",
             "Grease the Groove: über den Tag",
     };
 
     public static final String[] DESCRIPTIONS = {
-            "Wie die alte App und das 100-Pushups-Programm: 5 Sätze um 50 bis 75 % vom Maximum, der letzte so viele wie möglich. 60 s Pause, 3 Tage pro Woche.",
+            "Wie das 100-Pushups-Programm: 5 Sets um 50 bis 75 % vom Maximum, das letzte so viele wie möglich. 60 s Pause, 3 Tage pro Woche.",
             "Hochzählen bis etwa ein Drittel vom Maximum und wieder runter. Kurze Pausen (20 bis 30 s), viel Volumen ohne Muskelversagen.",
-            "10 kleine Sätze à ca. 30 % vom Maximum, jede Minute einer. Gut für Technik und Wiederholungszahl.",
-            "4 Sätze bei 55 bis 65 % vom Maximum, der letzte so viele wie möglich. 90 s Pause (Klimmzüge 2 min). Für Kraft und Muskelaufbau.",
-            "5 Sätze à 50 % vom Maximum mit 15 min Pause, z. B. verteilt über den Arbeitstag. Nie bis zum Versagen.",
+            "10 kleine Sets à ca. 30 % vom Maximum, jede Minute eines. Gut für Technik und Wiederholungszahl.",
+            "4 Sets bei 55 bis 65 % vom Maximum, das letzte so viele wie möglich. 90 s Pause (Klimmzüge 2 min). Für Kraft und Muskelaufbau.",
+            "5 Sets à 50 % vom Maximum mit 15 min Pause, z. B. verteilt über den Arbeitstag. Nie bis zum Versagen.",
     };
 
     public static final class Result {

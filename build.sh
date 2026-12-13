@@ -16,7 +16,7 @@ aapt2 compile --dir app/src/main/res -o "$OUT/res/res.zip"
 aapt2 link -o "$OUT/unsigned.apk" -I "$RES_JAR" \
   --manifest app/src/main/AndroidManifest.xml --java "$OUT/gen" \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$OUT/res/res.zip"
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -A app/src/main/assets "$OUT/res/res.zip"
 find app/src/main/java "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
 if ! javac -source 8 -target 8 -nowarn -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -cp "$ANDROID_JAR" -d "$OUT/classes" @"$OUT/sources.txt" > "$OUT/javac.log" 2>&1; then
   grep -v "^warning: \[options\]" "$OUT/javac.log"; echo "FEHLER: javac"; exit 1

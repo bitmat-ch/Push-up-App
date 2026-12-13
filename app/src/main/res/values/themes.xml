@@ -1,9 +1,30 @@
 <resources>
-    <style name="Theme.Liegestuetze" parent="android:Theme.Material.NoActionBar">
+    <!-- Startfenster vor Ui.init(): hell (values-night: dunkel) -->
+    <style name="Theme.Liegestuetze" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:colorAccent">@color/accent_text</item>
     </style>
-    <color name="bg">#FF1C1C1C</color>
-    <color name="yellow">#FFFFC400</color>
+    <style name="Theme.Repz.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg_dark</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorPrimary">@color/bg_dark</item>
+        <item name="android:colorBackground">@color/surface_dark</item>
+    </style>
+    <style name="Theme.Repz.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg_light</item>
+        <item name="android:colorAccent">@color/accent_text_light</item>
+        <item name="android:colorPrimary">@color/bg_light</item>
+        <item name="android:colorBackground">@color/surface_light</item>
+    </style>
+    <color name="bg">#FFF4F6F9</color>
+    <color name="accent_text">#FF0B7A4B</color>
+    <color name="bg_dark">#FF0D1117</color>
+    <color name="surface_dark">#FF161B24</color>
+    <color name="bg_light">#FFF4F6F9</color>
+    <color name="surface_light">#FFFFFFFF</color>
+    <color name="accent">#FF3DDC97</color>
+    <color name="accent_text_light">#FF0B7A4B</color>
+    <color name="icon_fg">#FF06291A</color>
 </resources>

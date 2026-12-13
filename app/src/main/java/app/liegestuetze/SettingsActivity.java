@@ -39,6 +39,7 @@ public class SettingsActivity extends Activity {
     private TextView autoStatus;
 
     @Override protected void onCreate(Bundle b) {
+        Ui.init(this);
         super.onCreate(b);
         s = new Settings(this);
         LinearLayout root = Ui.vertical(this);
@@ -70,6 +71,27 @@ public class SettingsActivity extends Activity {
         });
         c.addView(lang);
 
+        // Erscheinungsbild
+        c.addView(section(L.t("Erscheinungsbild", "Appearance")));
+        RadioGroup theme = new RadioGroup(this);
+        final int[] themeCodes = {Settings.THEME_SYSTEM, Settings.THEME_DARK, Settings.THEME_LIGHT};
+        String[] themeNames = {L.t("Wie System (hell/dunkel automatisch)", "Same as system (light/dark automatically)"),
+                L.t("Dunkel", "Dark"), L.t("Hell", "Light")};
+        for (int i = 0; i < themeCodes.length; i++) theme.addView(radio(themeNames[i], 3000 + i));
+        int curTheme = 0;
+        for (int i = 0; i < themeCodes.length; i++) if (themeCodes[i] == s.theme()) curTheme = i;
+        theme.check(3000 + curTheme);
+        theme.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(RadioGroup group, int id) {
+                s.setTheme(themeCodes[id - 3000]);
+                Intent i = new Intent(SettingsActivity.this, MainActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(i);
+                startActivity(new Intent(SettingsActivity.this, SettingsActivity.class));
+            }
+        });
+        c.addView(theme);
+
         // Zählmodus
         c.addView(section(L.t("Liegestütze zählen per", "Count push-ups by")));
         RadioGroup g = new RadioGroup(this);
@@ -88,29 +110,29 @@ public class SettingsActivity extends Activity {
                 "Proximity sensor found. It usually sits at the top next to the front camera: place the phone so your face or chest covers it at the bottom.")
                 : L.t("Kein Näherungssensor gefunden, es wird nur per Tippen gezählt.", "No proximity sensor found, counting by tap only."),
                 14, Ui.MUTED, false), Ui.fillWidth(this, 0, 6));
-        c.addView(Ui.text(this, L.t("Klimmzüge werden pro Satz von Hand eingetragen.", "Pull-ups are entered by hand per set."), 14, Ui.MUTED, false), Ui.fillWidth(this, 0, 6));
+        c.addView(Ui.text(this, L.t("Klimmzüge werden pro Set von Hand eingetragen.", "Pull-ups are entered by hand per set."), 14, Ui.MUTED, false), Ui.fillWidth(this, 0, 6));
         c.addView(button(L.t("Näherungssensor kalibrieren", "Calibrate proximity sensor"), false, new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, CalibrationActivity.class)); }
         }), Ui.fillWidth(this, 52, 10));
 
         // Training
-        c.addView(section(L.t("Training", "Workout")));
+        c.addView(section(L.t("Session", "Session")));
         c.addView(toggle(L.t("Geführter Modus (Tempo-Vorgabe)", "Guided mode (tempo)"), s.guided(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton b, boolean v) { s.setGuided(v); }
         }));
-        c.addView(Ui.text(this, L.t("Gibt mit Text und Tönen vor, wie lange runter, unten, hoch und oben. Das Tempo stellst du pro Pegel ein (Wähle Pegel → ✎ → Experten). Im Training auch über den Tempo-Knopf oben umschaltbar.",
-                "Shows and beeps how long to go down, hold, go up and hold. Set the tempo per level (Choose level → ✎ → Expert). Can also be toggled with the tempo button during a workout."), 14, Ui.MUTED, false));
+        c.addView(Ui.text(this, L.t("Gibt mit Text und Tönen vor, wie lange runter, unten, hoch und oben. Das Tempo stellst du pro Level ein (Level wählen → ✎ → Experten). In der Session auch über den Tempo-Knopf oben umschaltbar.",
+                "Shows and beeps how long to go down, hold, go up and hold. Set the tempo per level (Choose level → ✎ → Expert). Can also be toggled with the tempo button during a session."), 14, Ui.MUTED, false));
         c.addView(toggle(L.t("Ton beim Zählen", "Sound when counting"), s.sound(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton b, boolean v) { s.setSound(v); }
         }));
         c.addView(toggle(L.t("Vibration (Ziel erreicht, Pause vorbei)", "Vibration (goal reached, rest over)"), s.vibrate(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton b, boolean v) { s.setVibrate(v); }
         }));
-        c.addView(toggle(L.t("Bei Satzziel automatisch in die Pause", "Go to rest automatically at set goal"), s.autoAdvance(), new CompoundButton.OnCheckedChangeListener() {
+        c.addView(toggle(L.t("Beim Set-Ziel automatisch in die Pause", "Go to rest automatically at set goal"), s.autoAdvance(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton b, boolean v) { s.setAutoAdvance(v); }
         }));
-        c.addView(Ui.text(this, L.t("Die Pause stellst du pro Pegel ein. Standard: Stufe x-1 60 s, x-2 90 s, x-3 120 s.",
-                "Rest is set per level. Default: step x-1 60 s, x-2 90 s, x-3 120 s."), 14, Ui.MUTED, false), Ui.fillWidth(this, 0, 6));
+        c.addView(Ui.text(this, L.t("Die Pause stellst du pro Level ein. Standard: Level x.1 60 s, x.2 90 s, x.3 120 s.",
+                "Rest is set per level. Default: level x.1 60 s, x.2 90 s, x.3 120 s."), 14, Ui.MUTED, false), Ui.fillWidth(this, 0, 6));
 
         // Export
         c.addView(section(L.t("Export", "Export")));
@@ -123,7 +145,7 @@ public class SettingsActivity extends Activity {
         c.addView(button(L.t("FIT-Dateien für Strava & Co.", "FIT files for Strava & co."), true, new View.OnClickListener() {
             @Override public void onClick(View v) { pickDir(REQ_FIT_DIR); }
         }), Ui.fillWidth(this, 52, 10));
-        c.addView(Ui.text(this, L.t("Eine FIT-Datei pro Training (Krafttraining mit Sätzen). Bei Strava hochladen über strava.com/upload/select (bis 25 Dateien auf einmal). GPX passt nicht: das Format kennt nur GPS-Strecken, keine Sätze.",
+        c.addView(Ui.text(this, L.t("Eine FIT-Datei pro Training (Krafttraining mit Sets). Bei Strava hochladen über strava.com/upload/select (bis 25 Dateien auf einmal). GPX passt nicht: das Format kennt nur GPS-Strecken, keine Sets.",
                 "One FIT file per workout (strength training with sets). Upload to Strava at strava.com/upload/select (up to 25 files at once). GPX does not fit: it only holds GPS tracks, no sets."), 14, Ui.MUTED, false), Ui.fillWidth(this, 0, 6));
 
         // Automatischer Export
@@ -209,7 +231,7 @@ public class SettingsActivity extends Activity {
 
     private void confirmReset() {
         final String[] options = {L.t("Nur Trainings löschen", "Delete workouts only"),
-                L.t("Alles löschen (Trainings, eigene Pegel, Ziele, Maxima, Einstellungen)", "Delete everything (workouts, own levels, goals, maxima, settings)")};
+                L.t("Alles löschen (Trainings, eigene Levels, Ziele, Maxima, Einstellungen)", "Delete everything (workouts, own levels, goals, maxima, settings)")};
         final int[] choice = {0};
         new AlertDialog.Builder(this)
                 .setTitle(L.t("Daten zurücksetzen", "Reset data"))
@@ -313,12 +335,11 @@ public class SettingsActivity extends Activity {
         r.setTextColor(Ui.TEXT);
         r.setTextSize(17);
         r.setId(id);
-        r.setButtonTintList(ColorStateList.valueOf(Ui.YELLOW));
         return r;
     }
 
     private Button button(String label, boolean yellow, View.OnClickListener l) {
-        Button b = yellow ? Ui.yellow(this, label) : Ui.dark(this, label);
+        Button b = yellow ? Ui.primary(this, label) : Ui.secondary(this, label);
         b.setTextSize(16);
         b.setOnClickListener(l);
         return b;
@@ -337,7 +358,6 @@ public class SettingsActivity extends Activity {
         sw.setTextSize(17);
         sw.setChecked(value);
         sw.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
-        sw.setThumbTintList(ColorStateList.valueOf(Ui.YELLOW));
         sw.setOnCheckedChangeListener(l);
         return sw;
     }

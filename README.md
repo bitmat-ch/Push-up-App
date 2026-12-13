@@ -1,6 +1,7 @@
-# Liegestütze (Android)
+# repz (Android)
 
-Ersatz für die App "Push Ups / Liegestützen": 5 Sätze mit Pause, Zählen per Nasentipp oder Näherungssensor.
+Liegestütz- und Klimmzug-Tracker: Sessions mit 5 Sets und Pausen, Zählen per Nasentipp oder Näherungssensor.
+Paket bleibt `app.liegestuetze` (sonst kein Update über ältere Versionen möglich).
 
 ## Bauen
 Ohne Gradle (Google-Maven ist in der Build-Umgebung gesperrt), reines Java 8 mit Framework-Views:
@@ -8,7 +9,7 @@ Ohne Gradle (Google-Maven ist in der Build-Umgebung gesperrt), reines Java 8 mit
     apt-get install apksigner zipalign dalvik-exchange aapt android-sdk-platform-23
     # android.jar API 35 zum Kompilieren:
     curl -o /home/user/sdk/platforms/android-35/android.jar https://raw.githubusercontent.com/Reginer/aosp-android-jar/main/android-35/android.jar
-    KS_PASS=... VERSION_CODE=7 VERSION_NAME=0.4.0 ./build.sh   # -> build/Liegestuetze.apk
+    KS_PASS=... VERSION_CODE=8 VERSION_NAME=0.5.0 ./build.sh   # -> build/Liegestuetze.apk
 
 Signiert mit keystore/release.jks (nicht im Repo, Passwort per KS_PASS=... übergeben). Für Updates immer denselben Keystore verwenden,
 sonst lässt Android das Update nicht über die alte Version installieren.
@@ -49,3 +50,11 @@ Keine Lambdas verwenden (dx kann sie nicht).
 - Daten nur lokal (files/sessions.json, Pegel in SharedPreferences "plans").
 - Alte Trainings ohne Zeitstempel: FIT schätzt 2 s pro Wiederholung und 60 s Pause.
 - Zielanzeige pro Tag = ceil(Rest / verbleibende Tage inkl. heute).
+
+## Stand 0.5.0: Design „Nachtlauf“
+- Eigenes Design: dunkel mit Mint-Akzent (#3DDC97), heller Modus; Erscheinungsbild in den Einstellungen (wie System / Dunkel / Hell). Farben und Helfer in `Ui.java` (`Ui.init(this)` vor `super.onCreate`).
+- Titelschrift Sora (assets/fonts, SIL OFL), App-Name „repz“, neues Icon.
+- Begriffe: Session (Training), Freies Set (Praxis), Logbuch (Statistik), Level x.y · Basis/Plus/Max (Niveau/Pegel), Set (Satz), Peak (Rekord), Max-Check (Maximaltest), Push/Pull.
+- Startseite: Ring „heute“, Peak/Ø/Gesamt, Ziele, Wochenbalken, „Session starten“, Kacheln.
+- Zählen: große Tippfläche (`CounterPadView`) von der Set-Leiste bis unten; die ganze Zone über der Zahl zählt mit.
+- Logbuch: Monats-Heatmap, Balken nach Sets, Tag antippen = Tagesdetails (`stats/DayActivity`: Sets mit Ziel, Zeiten pro Set, Dauer).

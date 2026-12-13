@@ -2,8 +2,10 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- simple figure doing a push-up: head, body line, arm, floor -->
-    <path android:fillColor="#1C1C1C" android:pathData="M30,44a6,6 0,1 1,12 0a6,6 0,1 1,-12 0z"/>
-    <path android:strokeColor="#1C1C1C" android:strokeWidth="6" android:strokeLineCap="round"
-        android:pathData="M42,48 L78,62 M46,50 L44,66 M28,70 L80,70"/>
+    <!-- Tippfläche: drei Ringe um einen Punkt -->
+    <path android:fillColor="#06291A" android:pathData="M48,54a6,6 0,1 1,12 0a6,6 0,1 1,-12 0z"/>
+    <path android:strokeColor="#06291A" android:strokeWidth="4" android:fillColor="#00000000"
+        android:pathData="M39,54a15,15 0,1 1,30 0a15,15 0,1 1,-30 0z"/>
+    <path android:strokeColor="#06291A" android:strokeWidth="4" android:fillColor="#00000000" android:strokeAlpha="0.55"
+        android:pathData="M30,54a24,24 0,1 1,48 0a24,24 0,1 1,-48 0z"/>
 </vector>

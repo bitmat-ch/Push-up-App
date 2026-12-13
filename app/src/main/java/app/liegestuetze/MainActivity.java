@@ -6,104 +6,158 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.Calendar;
+import java.util.List;
+import java.util.Map;
+
 import app.liegestuetze.data.Exercise;
+import app.liegestuetze.data.Goals;
+import app.liegestuetze.data.Plan;
+import app.liegestuetze.data.Session;
+import app.liegestuetze.data.SessionRepository;
 import app.liegestuetze.data.Settings;
 import app.liegestuetze.reminder.ReminderDialog;
-import app.liegestuetze.stats.HomeHeaderView;
+import app.liegestuetze.reminder.ReminderSettings;
+import app.liegestuetze.stats.Stats;
 import app.liegestuetze.stats.StatsActivity;
 
-/** Startseite: Kopfzeile mit Rekord/Gesamt/Durchschnitt, Buttons Training, Praxis, Rekord. */
+/** Startseite: heute (Ring), Peak/Ø/Gesamt, Ziele, Woche, Session starten und Kacheln. */
 public class MainActivity extends Activity {
-    private HomeHeaderView header;
     private Settings settings;
-    private TextView tabPush, tabPull, bigTitle, subTitle, goalView;
+    private TextView tabPush, tabPull, bell, todayLine, statsLine, totalLine, goalView, startSub;
+    private TextView tileLogSub, tileLevelSub, tileMaxSub;
+    private RingView ring;
+    private LinearLayout week;
 
     @Override protected void onCreate(Bundle b) {
+        Ui.init(this);
         super.onCreate(b);
         settings = new Settings(this);
-        LinearLayout root = Ui.vertical(this);
-        root.setBackgroundColor(Ui.BG);
 
-        // Kopfzeile (Rekord/Gesamt/Durchschnitt, Glocke, Zahnrad)
-        header = new HomeHeaderView(this);
-        header.setOnReminderClick(new View.OnClickListener() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout root = Ui.vertical(this);
+        int pad = Ui.dp(this, 20);
+        root.setPadding(pad, Ui.dp(this, 18), pad, Ui.dp(this, 24));
+        scroll.addView(root);
+
+        // Kopf: Name, Push/Pull, Erinnerung, Einstellungen
+        LinearLayout top = Ui.horizontal(this);
+        top.addView(Ui.title(this, "repz", 24, Ui.TEXT), Ui.weight(1));
+        LinearLayout pills = Ui.pillGroup(this);
+        tabPush = exerciseTab(Exercise.PUSHUP, "Push");
+        tabPull = exerciseTab(Exercise.PULLUP, "Pull");
+        pills.addView(tabPush, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 40)));
+        pills.addView(tabPull, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 40)));
+        top.addView(pills);
+        bell = Ui.roundButton(this, "◔", L.t("Erinnerung", "Reminder"));
+        bell.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 ReminderDialog.show(MainActivity.this, new Runnable() {
-                    @Override public void run() { header.refresh(); }
+                    @Override public void run() { refresh(); }
                 });
             }
         });
-        header.setOnSettingsClick(open(SettingsActivity.class));
-        root.addView(header);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
+        blp.leftMargin = Ui.dp(this, 8);
+        top.addView(bell, blp);
+        TextView gear = Ui.roundButton(this, "⚙", L.t("Einstellungen", "Settings"));
+        gear.setOnClickListener(open(SettingsActivity.class));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
+        glp.leftMargin = Ui.dp(this, 6);
+        top.addView(gear, glp);
+        root.addView(top);
 
-        // Übungswahl
-        LinearLayout tabs = Ui.horizontal(this);
-        tabs.setPadding(Ui.dp(this, 32), Ui.dp(this, 20), Ui.dp(this, 32), 0);
-        tabPush = tab(Exercise.PUSHUP);
-        tabPull = tab(Exercise.PULLUP);
-        LinearLayout.LayoutParams t1 = new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1);
-        t1.rightMargin = Ui.dp(this, 6);
-        LinearLayout.LayoutParams t2 = new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1);
-        t2.leftMargin = Ui.dp(this, 6);
-        tabs.addView(tabPush, t1);
-        tabs.addView(tabPull, t2);
-        root.addView(tabs);
+        // Heute: Ring und Kennzahlen
+        LinearLayout hero = Ui.card(this);
+        hero.setOrientation(LinearLayout.HORIZONTAL);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        ring = new RingView(this);
+        hero.addView(ring, new LinearLayout.LayoutParams(Ui.dp(this, 108), Ui.dp(this, 108)));
+        LinearLayout heroText = Ui.vertical(this);
+        heroText.setPadding(Ui.dp(this, 18), 0, 0, 0);
+        heroText.addView(Ui.text(this, L.t("Heute", "Today"), 13, Ui.MUTED, false));
+        todayLine = Ui.title(this, "", 20, Ui.TEXT);
+        heroText.addView(todayLine);
+        statsLine = Ui.text(this, "", 13, Ui.MUTED, false);
+        heroText.addView(statsLine, Ui.fillWidth(this, 0, 4));
+        totalLine = Ui.text(this, "", 13, Ui.MUTED, false);
+        heroText.addView(totalLine);
+        hero.addView(heroText, Ui.weight(1));
+        root.addView(hero, Ui.fillWidth(this, 0, 18));
 
-        // Titel
-        FrameLayout hero = new FrameLayout(this);
-        LinearLayout titles = Ui.vertical(this);
-        titles.setGravity(Gravity.CENTER);
-        bigTitle = Ui.text(this, "", 34, Ui.YELLOW, true);
-        bigTitle.setGravity(Gravity.CENTER);
-        titles.addView(bigTitle);
-        subTitle = Ui.text(this, "", 16, Ui.MUTED, false);
-        subTitle.setGravity(Gravity.CENTER);
-        titles.addView(subTitle);
-        goalView = Ui.text(this, "", 15, Ui.TEXT, false);
-        goalView.setGravity(Gravity.CENTER);
-        goalView.setBackground(Ui.rounded(this, 0xFF2A2A2A, 10));
-        goalView.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
+        // Ziele (antippen = bearbeiten)
+        goalView = Ui.text(this, "", 14, Ui.TEXT, false);
+        goalView.setBackground(Ui.rounded(this, Ui.SURFACE, 18));
+        goalView.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
+        goalView.setMinHeight(Ui.dp(this, 48));
+        goalView.setGravity(Gravity.CENTER_VERTICAL);
         goalView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { editGoals(); }
         });
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        gl.topMargin = Ui.dp(this, 14);
-        titles.addView(goalView, gl);
-        hero.addView(titles, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        root.addView(hero, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(goalView, Ui.fillWidth(this, 0, 10));
 
-        // Buttons
-        LinearLayout buttons = Ui.vertical(this);
-        int pad = Ui.dp(this, 32);
-        buttons.setPadding(pad, 0, pad, Ui.dp(this, 40));
-        Button training = Ui.yellow(this, L.t("TRAINING", "WORKOUT"));
-        training.setTextSize(24);
-        training.setOnClickListener(open(TrainingActivity.class));
-        buttons.addView(training, Ui.fillWidth(this, 64, 0));
-        LinearLayout row = Ui.horizontal(this);
-        Button praxis = Ui.yellow(this, L.t("PRAXIS", "PRACTICE"));
-        praxis.setOnClickListener(open(PracticeActivity.class));
-        Button rekord = Ui.grey(this, L.t("REKORD", "STATS"));
-        rekord.setOnClickListener(open(StatsActivity.class));
-        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, Ui.dp(this, 56), 1);
-        l1.rightMargin = Ui.dp(this, 8);
-        LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, Ui.dp(this, 56), 1);
-        l2.leftMargin = Ui.dp(this, 8);
-        row.addView(praxis, l1);
-        row.addView(rekord, l2);
-        buttons.addView(row, Ui.fillWidth(this, 0, 16));
-        Button maxTest = Ui.dark(this, L.t("MAXIMALTEST", "MAX TEST"));
-        maxTest.setOnClickListener(open(MaxTestActivity.class));
-        buttons.addView(maxTest, Ui.fillWidth(this, 56, 16));
-        root.addView(buttons);
+        // Diese Woche
+        LinearLayout weekCard = Ui.card(this);
+        weekCard.addView(Ui.text(this, L.t("Diese Woche", "This week"), 13, Ui.MUTED, false));
+        week = Ui.horizontal(this);
+        week.setGravity(Gravity.BOTTOM);
+        weekCard.addView(week, Ui.fillWidth(this, 86, 10));
+        weekCard.setOnClickListener(open(StatsActivity.class));
+        root.addView(weekCard, Ui.fillWidth(this, 0, 10));
 
-        setContentView(root);
+        // Session starten
+        LinearLayout start = Ui.horizontal(this);
+        start.setBackground(Ui.rounded(this, Ui.ACCENT, 24));
+        start.setPadding(Ui.dp(this, 22), Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18));
+        start.setMinimumHeight(Ui.dp(this, 92));
+        LinearLayout startText = Ui.vertical(this);
+        startText.addView(Ui.title(this, L.t("Session starten", "Start session"), 22, Ui.ON_ACCENT));
+        startSub = Ui.text(this, "", 13, Ui.ON_ACCENT, false);
+        startText.addView(startSub);
+        start.addView(startText, Ui.weight(1));
+        start.addView(Ui.title(this, "→", 28, Ui.ON_ACCENT));
+        start.setOnClickListener(open(WorkoutActivity.class));
+        start.setContentDescription(L.t("Session starten", "Start session"));
+        root.addView(start, Ui.fillWidth(this, 0, 14));
+
+        // Kacheln
+        LinearLayout row1 = Ui.horizontal(this);
+        TextView[] t1 = tile(row1, L.t("Freies Set", "Open set"), PracticeActivity.class, true);
+        t1[1].setText(L.t("ohne Vorgabe", "no targets"));
+        tileLogSub = tile(row1, L.t("Logbuch", "Logbook"), StatsActivity.class, false)[1];
+        root.addView(row1, Ui.fillWidth(this, 0, 10));
+        LinearLayout row2 = Ui.horizontal(this);
+        tileLevelSub = tile(row2, L.t("Level", "Level"), TrainingActivity.class, true)[1];
+        tileMaxSub = tile(row2, L.t("Max-Check", "Max check"), MaxTestActivity.class, false)[1];
+        root.addView(row2, Ui.fillWidth(this, 0, 10));
+
+        setContentView(scroll);
+    }
+
+    private TextView[] tile(LinearLayout row, String label, Class<?> cls, boolean first) {
+        LinearLayout t = Ui.vertical(this);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.GradientDrawable bg = Ui.rounded(this, Ui.SURFACE, 20);
+        bg.setStroke(Ui.dp(this, 1), Ui.LINE);
+        t.setBackground(bg);
+        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
+        t.setMinimumHeight(Ui.dp(this, 84));
+        TextView a = Ui.title(this, label, 16, Ui.TEXT);
+        a.setTypeface(Ui.display(this, false));
+        TextView s = Ui.text(this, "", 12, Ui.MUTED, false);
+        t.addView(a);
+        t.addView(s);
+        t.setOnClickListener(open(cls));
+        t.setContentDescription(label);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        if (first) lp.rightMargin = Ui.dp(this, 5); else lp.leftMargin = Ui.dp(this, 5);
+        row.addView(t, lp);
+        return new TextView[]{a, s};
     }
 
     private View.OnClickListener open(final Class<?> cls) {
@@ -112,9 +166,9 @@ public class MainActivity extends Activity {
         };
     }
 
-    private TextView tab(final String ex) {
-        TextView t = Ui.text(this, Exercise.name(ex), 17, Ui.YELLOW, true);
-        t.setGravity(Gravity.CENTER);
+    private TextView exerciseTab(final String ex, String label) {
+        TextView t = Ui.pill(this, label);
+        t.setContentDescription(Exercise.name(ex));
         t.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { settings.setExercise(ex); refresh(); }
         });
@@ -124,45 +178,108 @@ public class MainActivity extends Activity {
     private void refresh() {
         String ex = settings.exercise();
         boolean push = Exercise.PUSHUP.equals(ex);
-        tabPush.setBackground(Ui.rounded(this, push ? Ui.YELLOW : Ui.ROW, 10));
-        tabPush.setTextColor(push ? Ui.DARK : Ui.YELLOW);
-        tabPull.setBackground(Ui.rounded(this, !push ? Ui.YELLOW : Ui.ROW, 10));
-        tabPull.setTextColor(!push ? Ui.DARK : Ui.YELLOW);
-        bigTitle.setText(Exercise.name(ex).toUpperCase(L.locale()));
+        Ui.stylePill(this, tabPush, push);
+        Ui.stylePill(this, tabPull, !push);
+        bell.setAlpha(ReminderSettings.load(this).enabled ? 1f : 0.45f);
+
+        List<Session> sessions = Exercise.filter(SessionRepository.get(this).getSessions(), ex);
+        long now = System.currentTimeMillis();
+        Stats st = Stats.compute(sessions, now);
+        int today = Stats.pushupsToday(sessions, now);
+        Plan plan = TrainingActivity.currentPlan(this, settings);
+        int target = dailyTarget(ex, sessions, plan);
+        ring.set(target > 0 ? today / (float) target : 0f, String.valueOf(today));
+        todayLine.setText(today + L.t(" von ", " of ") + target);
+        statsLine.setText(L.t("Peak ", "Peak ") + st.recordPerDay + "  ·  Ø " + st.averagePerDay + L.t(" pro Tag", " per day"));
+        totalLine.setText(L.t("Gesamt ", "Total ") + String.format(L.locale(), "%,d", st.total) + " " + Exercise.name(ex));
+
+        startSub.setText(levelShort(plan) + "  ·  " + plan.targetsText());
+        tileLevelSub.setText(L.t("aktuell ", "current ") + levelShort(plan));
         int max = settings.maxReps(ex);
-        String maxLine = max > 0
-                ? "\nMaximum: " + max + " (" + new java.text.SimpleDateFormat(L.en() ? "MM/dd/yyyy" : "dd.MM.yyyy", L.locale()).format(new java.util.Date(settings.maxDate(ex))) + ")"
-                : L.t("\nNoch kein Maximaltest", "\nNo max test yet");
-        subTitle.setText((push ? L.t("Sätze \u00b7 Pause \u00b7 Nase tippt mit", "Sets \u00b7 rest \u00b7 count with your nose")
-                : L.t("Sätze \u00b7 Pause \u00b7 Wiederholungen eintragen", "Sets \u00b7 rest \u00b7 enter your reps")) + maxLine);
-        renderGoals(ex);
-        header.refresh();
+        tileMaxSub.setText(max > 0 ? L.t("zuletzt ", "last ") + max : L.t("noch keiner", "none yet"));
+        Calendar c = Calendar.getInstance();
+        float month = Stats.sum(Stats.monthStacked(sessions, c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, 1f));
+        tileLogSub.setText(Stats.fmt(month) + L.t(" diesen Monat", " this month"));
+
+        renderWeek(sessions);
+        renderGoals(ex, sessions);
     }
 
-    private void renderGoals(String ex) {
+    /** Tagesziel für den Ring: Bedarf pro Tag aus dem Monatsziel, sonst die Summe des aktuellen Levels. */
+    private int dailyTarget(String ex, List<Session> sessions, Plan plan) {
+        int mg = settings.monthGoal(ex);
+        if (mg > 0) {
+            Goals.Progress p = Goals.month(sessions, mg, java.time.LocalDate.now());
+            if (p.perDay > 0) return p.perDay + Stats.pushupsToday(sessions, System.currentTimeMillis());
+        }
+        return plan.total();
+    }
+
+    static String levelShort(Plan p) {
+        return p.name;
+    }
+
+    private void renderWeek(List<Session> sessions) {
+        week.removeAllViews();
+        Map<Integer, Integer> daily = Stats.dailyTotals(sessions);
+        Calendar c = Calendar.getInstance();
+        int todayKey = Stats.dayKey(c.getTimeInMillis());
+        int dow = (c.get(Calendar.DAY_OF_WEEK) + 5) % 7; // Mo = 0
+        c.add(Calendar.DAY_OF_MONTH, -dow);
+        int[] vals = new int[7];
+        int[] keys = new int[7];
+        int max = 1;
+        for (int i = 0; i < 7; i++) {
+            keys[i] = Stats.dayKey(c.getTimeInMillis());
+            Integer v = daily.get(keys[i]);
+            vals[i] = v == null ? 0 : v;
+            max = Math.max(max, vals[i]);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        String[] names = L.en() ? new String[]{"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"}
+                : new String[]{"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
+        int barMax = Ui.dp(this, 56);
+        for (int i = 0; i < 7; i++) {
+            LinearLayout col = Ui.vertical(this);
+            col.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+            View bar = new View(this);
+            boolean isToday = keys[i] == todayKey;
+            int color = vals[i] == 0 ? Ui.LINE : (isToday ? Ui.ACCENT : Ui.ACCENT_MID);
+            bar.setBackground(Ui.rounded(this, color, 6));
+            int h = vals[i] == 0 ? Ui.dp(this, 4) : Math.max(Ui.dp(this, 6), barMax * vals[i] / max);
+            col.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
+            TextView l = Ui.text(this, names[i], 11, isToday ? Ui.TEXT : Ui.MUTED, isToday);
+            l.setGravity(Gravity.CENTER);
+            col.addView(l, Ui.fillWidth(this, 0, 4));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            lp.leftMargin = lp.rightMargin = Ui.dp(this, 4);
+            week.addView(col, lp);
+        }
+    }
+
+    private void renderGoals(String ex, List<Session> s) {
         int mg = settings.monthGoal(ex), yg = settings.yearGoal(ex);
         if (mg <= 0 && yg <= 0) {
-            goalView.setText(L.t("\uD83C\uDFAF Ziel setzen (Monat / Jahr)", "\uD83C\uDFAF Set a goal (month / year)"));
-            goalView.setTextColor(Ui.YELLOW);
+            goalView.setText(L.t("+ Ziel setzen (Monat / Jahr)", "+ Set a goal (month / year)"));
+            goalView.setTextColor(Ui.ACCENT_TEXT);
             return;
         }
         goalView.setTextColor(Ui.TEXT);
-        java.util.List<app.liegestuetze.data.Session> s = Exercise.filter(app.liegestuetze.data.SessionRepository.get(this).getSessions(), ex);
         java.time.LocalDate today = java.time.LocalDate.now();
         StringBuilder b = new StringBuilder();
-        if (mg > 0) b.append(goalLine(L.t("Monatsziel", "Month goal"), app.liegestuetze.data.Goals.month(s, mg, today)));
+        if (mg > 0) b.append(goalLine(L.t("Monatsziel", "Month goal"), Goals.month(s, mg, today)));
         if (yg > 0) {
             if (b.length() > 0) b.append("\n");
-            b.append(goalLine(L.t("Jahresziel", "Year goal"), app.liegestuetze.data.Goals.year(s, yg, today)));
+            b.append(goalLine(L.t("Jahresziel", "Year goal"), Goals.year(s, yg, today)));
         }
         goalView.setText(b.toString());
     }
 
-    private String goalLine(String label, app.liegestuetze.data.Goals.Progress p) {
-        String line = "\uD83C\uDFAF " + label + ": " + p.done + " / " + p.goal + " (" + p.percent() + " %)";
-        if (p.done >= p.goal) return line + L.t("  \u2713 erreicht", "  \u2713 reached");
+    private String goalLine(String label, Goals.Progress p) {
+        String line = label + ": " + p.done + " / " + p.goal + " (" + p.percent() + " %)";
+        if (p.done >= p.goal) return line + L.t("  ✓ erreicht", "  ✓ reached");
         int d = p.delta();
-        return line + "\n" + L.t("noch ", "") + p.perDay + L.t(" pro Tag", " per day to go") + "  \u00b7  "
+        return line + "\n" + L.t("noch ", "") + p.perDay + L.t(" pro Tag", " per day to go") + "  ·  "
                 + (d >= 0 ? "+" + d + L.t(" vor Plan", " ahead") : d + L.t(" hinter Plan", " behind"));
     }
 

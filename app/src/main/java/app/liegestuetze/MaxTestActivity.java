@@ -11,7 +11,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -30,13 +29,14 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
     private RepCounter counter;
     private String ex;
     private boolean manual;
-    private CircleCounterView circle;
+    private CounterPadView circle;
     private int count;
     private int previous;
     private SetRecorder rec;
     private boolean done;
 
     @Override protected void onCreate(Bundle b) {
+        Ui.init(this);
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         settings = new Settings(this);
@@ -49,32 +49,32 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
 
         LinearLayout root = Ui.vertical(this);
         root.setBackgroundColor(Ui.BG);
-        root.addView(Ui.topBar(this, L.t("Maximaltest · ", "Max test · ") + Exercise.name(ex)));
+        root.addView(Ui.topBar(this, L.t("Max-Check · ", "Max check · ") + Exercise.name(ex)));
         TextView intro = Ui.text(this, (manual
                 ? L.t("Mach so viele saubere Klimmzüge am Stück wie möglich (ganz unten aus dem Hang, Kinn über die Stange). Danach mit −1 / +1 eintragen.",
                       "Do as many clean pull-ups in a row as you can (from a dead hang, chin over the bar). Then enter them with −1 / +1.")
-                : L.t("Mach so viele saubere Liegestütze am Stück wie möglich. Gezählt wird wie im Training per Nasentipp oder Sensor. Hörst du auf oder bricht die Technik ein, ist der Test vorbei.",
-                      "Do as many clean push-ups in a row as you can. Counting works as in training (nose tap or sensor). The test ends when you stop or your form breaks down."))
+                : L.t("Mach so viele saubere Liegestütze am Stück wie möglich. Gezählt wird wie in der Session per Nasentipp oder Sensor. Hörst du auf oder bricht die Technik ein, ist der Test vorbei.",
+                      "Do as many clean push-ups in a row as you can. Counting works as in a session (nose tap or sensor). The test ends when you stop or your form breaks down."))
                 + (previous > 0 ? L.t("\nLetzter Test: ", "\nLast test: ") + previous : ""), 15, Ui.MUTED, false);
         intro.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), 0);
         root.addView(intro);
 
-        FrameLayout area = new FrameLayout(this);
-        circle = new CircleCounterView(this);
-        int size = Math.min(getResources().getDisplayMetrics().widthPixels, Ui.dp(this, 420)) * 3 / 4;
-        area.addView(circle, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        circle = new CounterPadView(this);
+        circle.setFooter(manual ? L.t("Fläche oder +1 tippen", "Tap the pad or +1") : L.t("Nase hier antippen", "Tap with your nose"));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+        clp.setMargins(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), 0);
         if (manual) {
             circle.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { add(1); }
             });
         } else {
-            counter.attachTouch(area);
+            counter.attachTouch(circle);
         }
-        root.addView(area, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(circle, clp);
 
         LinearLayout bottom = Ui.horizontal(this);
-        bottom.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 20));
-        Button minus = Ui.dark(this, "−1");
+        bottom.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 20));
+        Button minus = Ui.secondary(this, "−1");
         minus.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { add(-1); }
         });
@@ -82,7 +82,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         mlp.rightMargin = Ui.dp(this, 10);
         bottom.addView(minus, mlp);
         if (manual) {
-            Button plus = Ui.dark(this, "+1");
+            Button plus = Ui.secondary(this, "+1");
             plus.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { add(1); }
             });
@@ -90,7 +90,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
             plp.rightMargin = Ui.dp(this, 10);
             bottom.addView(plus, plp);
         }
-        Button finish = Ui.yellow(this, L.t("Test beenden", "End test"));
+        Button finish = Ui.primary(this, L.t("Test beenden", "End test"));
         finish.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { finishTest(); }
         });
@@ -112,7 +112,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
 
     private void render() {
         circle.setMain(String.valueOf(count));
-        circle.setSub(previous > 0 ? (count > previous ? L.t("neuer Bestwert!", "new best!") : L.t("Bestwert ", "best ") + previous) : L.t("am Stück", "in a row"));
+        circle.setSub(previous > 0 ? (count > previous ? L.t("neuer Peak!", "new peak!") : L.t("Peak ", "peak ") + previous) : L.t("am Stück", "in a row"));
     }
 
     private void finishTest() {
@@ -131,24 +131,24 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
             int diff = count - previous;
             msg.append(" (").append(diff >= 0 ? "+" : "").append(diff).append(L.t(" gegenüber dem letzten Test)", " vs. last test)"));
         }
-        msg.append(L.t(".\n\nEmpfohlener Pegel:\n", ".\n\nRecommended level:\n")).append(recPlan.name).append("\n").append(recPlan.targetsText())
+        msg.append(L.t(".\n\nEmpfohlenes Level:\n", ".\n\nRecommended level:\n")).append(recPlan.name).append("\n").append(recPlan.targetsText())
                 .append(L.t(", Pause ", ", rest ")).append(Plan.restText(recPlan.restSeconds))
-                .append(L.t("\n\nDer größte Satz liegt damit bei höchstens 70 % deines Maximums.", "\n\nThe biggest set is at most 70 % of your max."));
-        if (recPlan.id.equals(cur.id)) msg.append(L.t("\n\nDas ist bereits dein aktueller Pegel.", "\n\nThis is already your current level."));
+                .append(L.t("\n\nDas größte Set liegt damit bei höchstens 70 % deines Maximums.", "\n\nThe biggest set is at most 70 % of your max."));
+        if (recPlan.id.equals(cur.id)) msg.append(L.t("\n\nDas ist bereits dein aktuelles Level.", "\n\nThis is already your current level."));
         else msg.append(L.t("\n\nAktuell: ", "\n\nCurrent: ")).append(cur.name).append(" (").append(cur.targetsText()).append(")");
 
         new AlertDialog.Builder(this)
                 .setTitle(L.t("Ergebnis", "Result"))
                 .setMessage(msg.toString())
                 .setCancelable(false)
-                .setPositiveButton(L.t("Pegel übernehmen", "Use level"), new DialogInterface.OnClickListener() {
+                .setPositiveButton(L.t("Level übernehmen", "Use level"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         settings.setPlanId(ex, recPlan.id);
                         startActivity(new Intent(MaxTestActivity.this, TrainingActivity.class));
                         finish();
                     }
                 })
-                .setNeutralButton(L.t("Eigenen Pegel erstellen", "Create own level"), new DialogInterface.OnClickListener() {
+                .setNeutralButton(L.t("Eigenes Level erstellen", "Create own level"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         Intent i = new Intent(MaxTestActivity.this, PlanEditActivity.class);
                         i.putExtra(PlanEditActivity.EXTRA_MAX, count);

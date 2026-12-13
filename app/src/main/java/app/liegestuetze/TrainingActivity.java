@@ -3,7 +3,6 @@ package app.liegestuetze;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -31,67 +30,68 @@ public class TrainingActivity extends Activity {
     private ProgressBar progress;
 
     @Override protected void onCreate(Bundle b) {
+        Ui.init(this);
         super.onCreate(b);
         settings = new Settings(this);
         LinearLayout root = Ui.vertical(this);
         root.setBackgroundColor(Ui.BG);
-        root.addView(Ui.topBar(this, L.t("Training · ", "Workout · ") + Exercise.name(settings.exercise())));
+        root.addView(Ui.topBar(this, L.t("Dein Level · ", "Your level · ") + Exercise.name(settings.exercise())));
 
-        LinearLayout card = Ui.vertical(this);
-        card.setBackground(Ui.rounded(this, Ui.CARD, 6));
-        int p = Ui.dp(this, 20);
-        card.setPadding(p, p, p, p);
-        planName = Ui.text(this, "", 22, Ui.GREEN, true);
+        LinearLayout card = Ui.card(this);
+        planName = Ui.title(this, "", 26, Ui.TEXT);
         card.addView(planName);
-        planTargets = Ui.text(this, "", 16, 0xFF555555, false);
-        card.addView(planTargets);
+        planTargets = Ui.text(this, "", 14, Ui.MUTED, false);
+        card.addView(planTargets, Ui.fillWidth(this, 0, 4));
 
+        TextView lvLabel = Ui.text(this, L.t("Level 1 bis 8", "Levels 1 to 8"), 12, Ui.MUTED, false);
+        card.addView(lvLabel, Ui.fillWidth(this, 0, 18));
         dots = Ui.horizontal(this);
-        card.addView(dots, Ui.fillWidth(this, 0, 16));
-        progressLabel = Ui.text(this, "", 15, 0xFF333333, false);
+        card.addView(dots, Ui.fillWidth(this, 0, 8));
+        progressLabel = Ui.text(this, "", 13, Ui.MUTED, false);
         card.addView(progressLabel, Ui.fillWidth(this, 0, 16));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(3);
-        progress.setProgressTintList(ColorStateList.valueOf(Ui.GREEN));
-        progress.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF999999));
-        card.addView(progress, Ui.fillWidth(this, 20, 8));
+        progress.setProgressTintList(ColorStateList.valueOf(Ui.ACCENT));
+        progress.setProgressBackgroundTintList(ColorStateList.valueOf(Ui.LINE));
+        card.addView(progress, Ui.fillWidth(this, 10, 8));
 
         View line = new View(this);
-        line.setBackgroundColor(0xFFAAAAAA);
-        card.addView(line, Ui.fillWidth(this, 1, 16));
+        line.setBackgroundColor(Ui.LINE);
+        card.addView(line, Ui.fillWidth(this, 1, 18));
         LinearLayout row = Ui.horizontal(this);
-        row.addView(Ui.text(this, L.t("Heute", "Today"), 15, 0xFF333333, false), Ui.weight(1));
-        row.addView(Ui.text(this, L.t("Gesamt", "Total"), 15, 0xFF333333, false));
-        card.addView(row, Ui.fillWidth(this, 0, 12));
+        row.addView(Ui.text(this, L.t("Letzte Session heute", "Last session today"), 13, Ui.MUTED, false), Ui.weight(1));
+        row.addView(Ui.text(this, L.t("Heute gesamt", "Today total"), 13, Ui.MUTED, false));
+        card.addView(row, Ui.fillWidth(this, 0, 14));
         LinearLayout row2 = Ui.horizontal(this);
-        today = Ui.text(this, "", 18, 0xFF333333, false);
+        today = Ui.title(this, "", 18, Ui.TEXT);
+        today.setTypeface(Ui.display(this, false));
         row2.addView(today, Ui.weight(1));
-        todayTotal = Ui.text(this, "", 18, 0xFF222222, true);
+        todayTotal = Ui.title(this, "", 22, Ui.ACCENT_TEXT);
         row2.addView(todayTotal);
         card.addView(row2, Ui.fillWidth(this, 0, 4));
-        note = Ui.text(this, "", 13, 0xFF666666, false);
+        note = Ui.text(this, "", 13, Ui.MUTED, false);
         card.addView(note, Ui.fillWidth(this, 0, 10));
 
-        LinearLayout.LayoutParams cardLp = Ui.fillWidth(this, 0, 24);
+        LinearLayout.LayoutParams cardLp = Ui.fillWidth(this, 0, 12);
         cardLp.leftMargin = cardLp.rightMargin = Ui.dp(this, 20);
         root.addView(card, cardLp);
 
         root.addView(new View(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         LinearLayout buttons = Ui.vertical(this);
-        int pad = Ui.dp(this, 32);
-        buttons.setPadding(pad, 0, pad, Ui.dp(this, 48));
-        Button start = Ui.yellow(this, "START");
-        start.setTextSize(24);
+        int pad = Ui.dp(this, 20);
+        buttons.setPadding(pad, 0, pad, Ui.dp(this, 28));
+        Button start = Ui.primary(this, L.t("Session starten", "Start session"));
+        start.setTextSize(19);
         start.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(TrainingActivity.this, WorkoutActivity.class)); }
         });
         buttons.addView(start, Ui.fillWidth(this, 60, 0));
-        Button pick = Ui.yellow(this, L.t("Wähle Pegel", "Choose level"));
+        Button pick = Ui.secondary(this, L.t("Level wählen", "Choose level"));
         pick.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(TrainingActivity.this, LevelActivity.class)); }
         });
-        buttons.addView(pick, Ui.fillWidth(this, 60, 14));
+        buttons.addView(pick, Ui.fillWidth(this, 56, 10));
         root.addView(buttons);
         setContentView(root);
     }
@@ -119,21 +119,16 @@ public class TrainingActivity extends Activity {
         progressLabel.setVisibility(b ? View.VISIBLE : View.GONE);
         if (b) {
             for (int l = 1; l <= PlanStore.LEVELS; l++) {
-                View d = new View(this);
-                GradientDrawable g = new GradientDrawable();
-                g.setShape(GradientDrawable.OVAL);
                 boolean cur = l == plan.level;
-                g.setColor(cur ? Ui.GREEN : (l < plan.level ? 0xFF8DB86B : 0xFFBBBBBB));
-                g.setStroke(Ui.dp(this, 2), cur ? 0xFF2E6B00 : 0xFF999999);
-                d.setBackground(g);
-                int size = Ui.dp(this, cur ? 26 : 20);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-                lp.rightMargin = Ui.dp(this, 10);
-                lp.gravity = Gravity.CENTER_VERTICAL;
+                TextView d = Ui.title(this, String.valueOf(l), 13, cur ? Ui.ON_ACCENT : (l < plan.level ? Ui.ACCENT_TEXT : Ui.MUTED));
+                d.setGravity(Gravity.CENTER);
+                d.setBackground(Ui.rounded(this, cur ? Ui.ACCENT : (l < plan.level ? Ui.ACCENT_SOFT : Ui.BG), 10));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 34), 1);
+                lp.leftMargin = lp.rightMargin = Ui.dp(this, 2);
                 dots.addView(d, lp);
             }
             progress.setProgress(plan.step);
-            progressLabel.setText(L.t("Stufe " + plan.step + " von 3 auf Niveau " + plan.level, "Step " + plan.step + " of 3 on level " + plan.level));
+            progressLabel.setText(L.t("Stufe " + plan.step + " von 3 in Level " + plan.level, "Step " + plan.step + " of 3 in level " + plan.level));
         }
 
         List<Session> sessions = Exercise.filter(SessionRepository.get(this).getSessions(), ex);
@@ -154,8 +149,8 @@ public class TrainingActivity extends Activity {
         }
         todayTotal.setText(String.valueOf(sum));
         String n = "";
-        if (plan.estimated) n = L.t("Die Zielwerte dieses Niveaus sind geschätzt. Du kannst sie unter „Wähle Pegel“ anpassen.", "This level's targets are estimated. You can adjust them under “Choose level”.");
-        else if (plan.modified) n = L.t("Von dir angepasstes Niveau.", "Level modified by you.");
+        if (plan.estimated) n = L.t("Die Zielwerte dieses Levels sind geschätzt. Du kannst sie unter „Level wählen“ anpassen.", "This level's targets are estimated. You can adjust them under “Choose level”.");
+        else if (plan.modified) n = L.t("Von dir angepasstes Level.", "Level modified by you.");
         note.setText(n);
         note.setVisibility(n.length() > 0 ? View.VISIBLE : View.GONE);
     }

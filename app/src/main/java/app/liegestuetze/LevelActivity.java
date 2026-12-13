@@ -29,13 +29,14 @@ public class LevelActivity extends Activity {
     private boolean scrolled;
 
     @Override protected void onCreate(Bundle b) {
+        Ui.init(this);
         super.onCreate(b);
         settings = new Settings(this);
         ex = settings.exercise();
         LinearLayout root = Ui.vertical(this);
         root.setBackgroundColor(Ui.BG);
-        LinearLayout bar = Ui.topBar(this, L.t("Wähle Pegel", "Choose level"));
-        TextView add = Ui.text(this, L.t("+ Neu", "+ New"), 18, Ui.YELLOW, true);
+        LinearLayout bar = Ui.topBar(this, L.t("Level wählen", "Choose level"));
+        TextView add = Ui.text(this, L.t("+ Neu", "+ New"), 18, Ui.ACCENT_TEXT, true);
         add.setPadding(Ui.dp(this, 12), Ui.dp(this, 4), 0, Ui.dp(this, 4));
         add.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(LevelActivity.this, PlanEditActivity.class)); }
@@ -47,7 +48,7 @@ public class LevelActivity extends Activity {
         root.addView(hint);
 
         list = new ListView(this);
-        list.setDivider(new android.graphics.drawable.ColorDrawable(0xFF1A1A1A));
+        list.setDivider(new android.graphics.drawable.ColorDrawable(Ui.BG));
         list.setDividerHeight(Ui.dp(this, 1));
         adapter = new BaseAdapter() {
             @Override public int getCount() { return plans.size(); }
@@ -84,14 +85,14 @@ public class LevelActivity extends Activity {
         LinearLayout row = Ui.horizontal(this);
         row.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12));
         boolean sel = p.id.equals(settings.planId(ex));
-        int fg = sel ? Ui.DARK : Ui.YELLOW;
-        row.setBackgroundColor(sel ? 0xFFF2D335 : (p.custom() ? 0xFF33302A : Ui.ROW));
+        int fg = sel ? Ui.ON_ACCENT : Ui.TEXT;
+        row.setBackgroundColor(sel ? Ui.ACCENT : (p.custom() ? Ui.ACCENT_SOFT : Ui.SURFACE));
         LinearLayout left = Ui.vertical(this);
         TextView name = Ui.text(this, p.name + (sel ? "  ✓" : ""), 17, fg, p.custom());
         left.addView(name);
-        String sub = L.t("Pause ", "Rest ") + Plan.restText(p.restSeconds) + " · " + p.targets.length + L.t(" Sätze", " sets")
-                + (p.modified ? L.t(" · angepasst", " · modified") : "") + (p.custom() ? L.t(" · eigener Pegel", " · own level") : "");
-        left.addView(Ui.text(this, sub, 12, sel ? 0xFF444444 : Ui.MUTED, false));
+        String sub = L.t("Pause ", "Rest ") + Plan.restText(p.restSeconds) + " · " + p.targets.length + L.t(" Sets", " sets")
+                + (p.modified ? L.t(" · angepasst", " · modified") : "") + (p.custom() ? L.t(" · eigenes Level", " · own level") : "");
+        left.addView(Ui.text(this, sub, 12, sel ? Ui.ON_ACCENT : Ui.MUTED, false));
         row.addView(left, Ui.weight(1));
         TextView targets = Ui.text(this, (p.estimated ? "≈ " : "") + p.targetsText(), 16, fg, false);
         targets.setGravity(Gravity.END);

@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Liegestuetze" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:colorAccent">@color/accent_text</item>
+    </style>
+    <color name="bg">#FF0D1117</color>
+    <color name="accent_text">#FF3DDC97</color>
+</resources>

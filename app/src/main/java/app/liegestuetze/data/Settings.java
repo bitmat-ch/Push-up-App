@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 /** Einstellungen, gewählte Übung und aktueller Pegel je Übung (SharedPreferences). */
 public final class Settings {
     public static final int MODE_BOTH = 0, MODE_TOUCH = 1, MODE_SENSOR = 2;
+    public static final int THEME_SYSTEM = 0, THEME_DARK = 1, THEME_LIGHT = 2;
 
     private final SharedPreferences p;
 
@@ -56,6 +57,10 @@ public final class Settings {
     public String language() { return p.getString("language", ""); }
     public void setLanguage(String l) { p.edit().putString("language", l).apply(); }
 
+    /** Erscheinungsbild: wie System, immer dunkel oder immer hell. */
+    public int theme() { return p.getInt("theme", THEME_SYSTEM); }
+    public void setTheme(int t) { p.edit().putInt("theme", t).apply(); }
+
     /** Näherungssensor: Schwelle (Wert darunter = nah), 0 = Standard (Sensor-Maximum). */
     public float proxThreshold() { return p.getFloat("proxThreshold", 0f); }
     public void setProxThreshold(float v) { p.edit().putFloat("proxThreshold", v).apply(); }
@@ -87,10 +92,11 @@ public final class Settings {
         p.edit().putLong("exportTime", time).putString("exportError", error).apply();
     }
 
-    /** Alles außer Sprache zurücksetzen. */
+    /** Alles außer Sprache und Erscheinungsbild zurücksetzen. */
     public void clearAll() {
         String lang = language();
-        p.edit().clear().putString("language", lang).apply();
+        int theme = theme();
+        p.edit().clear().putString("language", lang).putInt("theme", theme).apply();
     }
 
     /** Letzter Maximaltest je Übung (0 = noch keiner). */
