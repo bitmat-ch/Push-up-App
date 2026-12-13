@@ -1,0 +1,20 @@
+# Build-Ausgabe
+build/
+*.apk
+*.aab
+*.dex
+*.class
+
+# Signatur (geheim, nie committen)
+keystore/
+*.jks
+*.keystore
+
+# IDE / System
+.idea/
+.vscode/
+*.iml
+local.properties
+.gradle/
+.DS_Store
+Thumbs.db
