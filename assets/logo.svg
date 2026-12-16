@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">
+  <title>repz</title>
+  <!-- Wie das App-Icon: ic_launcher_fg.xml auf der Akzentfarbe -->
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="#3DDC97"/>
+  <circle cx="54" cy="54" r="6" fill="#06291A"/>
+  <circle cx="54" cy="54" r="15" fill="none" stroke="#06291A" stroke-width="4"/>
+  <circle cx="54" cy="54" r="24" fill="none" stroke="#06291A" stroke-width="4" stroke-opacity="0.55"/>
+</svg>
