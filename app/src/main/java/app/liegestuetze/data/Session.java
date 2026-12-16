@@ -14,6 +14,8 @@ public final class Session {
     public final long startedAt;     // epoch millis
     public final String type;        // TRAINING | PRAXIS
     public final String planId;      // z.B. "4-1-H", null bei PRAXIS
+    /** Name des Levels bzw. der Plan-Einheit zum Zeitpunkt der Session (seit 0.6.0, sonst null). */
+    public String planName;
     public final int[] sets;         // tatsächlich geschaffte Wiederholungen je Satz
     public final int[] targets;      // Zielwerte je Satz (leer bei PRAXIS)
     public final String exercise;    // Exercise.PUSHUP | Exercise.PULLUP
@@ -88,6 +90,7 @@ public final class Session {
         o.put("startedAt", startedAt);
         o.put("type", type);
         if (planId != null) o.put("planId", planId);
+        if (planName != null) o.put("planName", planName);
         o.put("sets", toArray(sets));
         o.put("targets", toArray(targets));
         o.put("exercise", exercise);
@@ -101,11 +104,13 @@ public final class Session {
     }
 
     static Session fromJson(JSONObject o) throws JSONException {
-        return new Session(o.getLong("id"), o.getLong("startedAt"), o.getString("type"),
+        Session s = new Session(o.getLong("id"), o.getLong("startedAt"), o.getString("type"),
                 o.has("planId") ? o.getString("planId") : null,
                 fromArray(o.optJSONArray("sets")), fromArray(o.optJSONArray("targets")),
                 o.optString("exercise", Exercise.PUSHUP), o.optLong("endedAt", 0),
                 fromLongArray(o.optJSONArray("setStart")), fromLongArray(o.optJSONArray("setEnd")), repsFrom(o.optJSONArray("repTimes")));
+        if (o.has("planName")) s.planName = o.optString("planName");
+        return s;
     }
 
     private static JSONArray toArray(int[] a) {

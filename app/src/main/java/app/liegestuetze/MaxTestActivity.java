@@ -170,7 +170,10 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
 
     /** Max-Check mit eigenem Trainingsplan: Rest des Plans an das neue Maximum anpassen. */
     private void planResult(app.liegestuetze.data.Program prog) {
-        double f = app.liegestuetze.data.ProgramStore.get(this).afterMaxCheck(prog, count);
+        app.liegestuetze.data.ProgramStore ps = app.liegestuetze.data.ProgramStore.get(this);
+        double f = ps.afterMaxCheck(prog, count);
+        app.liegestuetze.data.Program now = ps.find(ex, prog.id);
+        boolean finished = now == null || ps.finished(now);
         StringBuilder msg = new StringBuilder();
         msg.append(L.t("Dein Maximum: ", "Your max: ")).append(count).append(' ').append(Exercise.name(ex));
         if (previous > 0) {
@@ -182,6 +185,9 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         msg.append("\n");
         if (prog.goal > 0 && count >= prog.goal) {
             msg.append(L.t("Ziel erreicht! Lege einen neuen Plan mit einem höheren Ziel an.", "Goal reached! Create a new plan with a higher goal."));
+        } else if (finished) {
+            msg.append(L.t("Plan abgeschlossen. Berechne einen neuen Plan ab deinem neuen Maximum.",
+                    "Plan completed. Create a new plan from your new max."));
         } else if (f != 1.0) {
             int pct = (int) Math.round((f - 1) * 100);
             msg.append(L.t("Die restlichen Einheiten wurden an dein Maximum angepasst (" + (pct > 0 ? "+" : "") + pct + " %).",

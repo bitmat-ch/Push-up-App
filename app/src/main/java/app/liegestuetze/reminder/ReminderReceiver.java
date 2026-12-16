@@ -23,8 +23,23 @@ public class ReminderReceiver extends BroadcastReceiver {
                 trained = Stats.pushupsToday(SessionRepository.get(ctx).getSessions(), System.currentTimeMillis()) > 0;
             } catch (RuntimeException e) { trained = false; }
         }
-        if (s.enabled && !trained) notify(ctx);
+        if (s.enabled && !trained && trainingDay(ctx)) notify(ctx);
         ReminderScheduler.scheduleNext(ctx, s);
+    }
+
+    /** Nur an Trainingstagen des aktiven Plans erinnern (Plan ohne feste Tage: immer). */
+    private static boolean trainingDay(Context ctx) {
+        try {
+            String ex = new app.liegestuetze.data.Settings(ctx).exercise();
+            app.liegestuetze.data.Schedule sch = app.liegestuetze.data.ProgramStore.get(ctx).active(ex).schedule;
+            if (sch.mode == app.liegestuetze.data.Schedule.FREE) return true;
+            java.util.List<app.liegestuetze.data.Session> sessions =
+                    app.liegestuetze.data.Exercise.filter(SessionRepository.get(ctx).getSessions(), ex);
+            return sch.status(java.time.LocalDate.now(), app.liegestuetze.data.Schedule.trainedDays(sessions))
+                    == app.liegestuetze.data.Schedule.TRAIN;
+        } catch (RuntimeException e) {
+            return true;
+        }
     }
 
     @SuppressWarnings("deprecation")

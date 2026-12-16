@@ -391,6 +391,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         int[] sets = new int[n];
         System.arraycopy(reps, 0, sets, 0, n);
         savedSession = rec.build(Session.TRAINING, plan.id, sets, plan.targets.clone(), ex);
+        savedSession.planName = plan.name;
         SessionRepository.get(this).add(savedSession);
         saved = true;
         return savedSession;

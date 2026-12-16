@@ -68,9 +68,11 @@ public final class CsvExport {
     }
 
     static String planName(PlanStore store, Session s) {
+        if (s.planName != null) return s.planName;
         if (s.planId == null) return "";
         Plan p = store.find(s.exercise, s.planId);
         if (p == null && !s.planId.contains(":")) p = store.find(s.exercise, "P:" + s.planId); // Daten aus 0.1
+        if (p == null && s.planId.startsWith("PRG:")) return app.liegestuetze.L.t("Trainingsplan (gelöscht)", "Training plan (deleted)");
         return p != null ? p.name : s.planId;
     }
 

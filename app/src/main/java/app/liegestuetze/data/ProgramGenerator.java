@@ -102,7 +102,8 @@ public final class ProgramGenerator {
             double startE = e;
             double endE = light ? e : Math.max(e * (1 + r), e + minStep);
             for (int i = 0; i < perWeek; i++) {
-                boolean testNow = i == perWeek - 1 && (light || last);
+                // Kein Max-Check in der leichten Woche direkt vor der letzten Woche (die endet ohnehin mit einem).
+                boolean testNow = i == perWeek - 1 && (last || (light && w + 1 < weeks));
                 if (testNow) {
                     steps.add(Program.Step.maxCheck(w, (int) Math.round(Math.min(goal, startE))));
                     continue;

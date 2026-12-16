@@ -47,6 +47,12 @@ public class ProgramEditActivity extends Activity {
     private int mode = Schedule.FIXED, mask = Schedule.standard().mask, count = 3;
     private final List<Program.Step> steps = new ArrayList<Program.Step>();
     private int goal, baseMax;
+    /** Aktuelle Einheit des Plans (wird beim Löschen davor und beim Neuberechnen nachgeführt). */
+    private int pos;
+    /** Eingaben (Maximum, Ziel, Art, Trainingstage), aus denen die Einheiten zuletzt berechnet wurden; null = nie. */
+    private String genKey;
+    /** Einheiten nach dem Berechnen von Hand geändert. */
+    private boolean manualEdits;
 
     private EditText nameEdit, maxEdit, goalEdit;
     private LinearLayout modeBox, daysBox, stepsBox;
@@ -167,6 +173,7 @@ public class ProgramEditActivity extends Activity {
                 @Override public void onClick(View v) {
                     int wk = steps.isEmpty() ? 1 : steps.get(steps.size() - 1).week;
                     steps.add(Program.Step.maxCheck(wk, 0));
+                    manualEdits = true;
                     renderSteps();
                 }
             });
@@ -198,8 +205,19 @@ public class ProgramEditActivity extends Activity {
             restart.setTextSize(16);
             restart.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    ProgramStore.get(ProgramEditActivity.this).setPosition(original, 0);
-                    Toast.makeText(ProgramEditActivity.this, L.t("Plan beginnt wieder bei Einheit 1", "Plan restarts at unit 1"), Toast.LENGTH_SHORT).show();
+                    new AlertDialog.Builder(ProgramEditActivity.this)
+                            .setTitle(L.t("Fortschritt zurücksetzen?", "Restart plan?"))
+                            .setMessage(L.t("Der Plan beginnt wieder bei Einheit 1. Deine Sessions im Logbuch bleiben erhalten.",
+                                    "The plan starts again at unit 1. Your sessions in the logbook are kept."))
+                            .setPositiveButton(L.t("Zurücksetzen", "Restart"), new DialogInterface.OnClickListener() {
+                                @Override public void onClick(DialogInterface d, int w) {
+                                    pos = 0;
+                                    ProgramStore.get(ProgramEditActivity.this).setPosition(original, 0);
+                                    Toast.makeText(ProgramEditActivity.this, L.t("Plan beginnt wieder bei Einheit 1", "Plan restarts at unit 1"), Toast.LENGTH_SHORT).show();
+                                }
+                            })
+                            .setNegativeButton(L.t("Abbrechen", "Cancel"), null)
+                            .show();
                 }
             });
             c.addView(restart, Ui.fillWidth(this, 52, 10));
@@ -228,6 +246,7 @@ public class ProgramEditActivity extends Activity {
                 goal = original.goal;
                 baseMax = original.baseMax;
                 repeatBox.setChecked(original.repeatOnFail);
+                pos = ProgramStore.get(this).position(original);
                 if (max <= 0) max = original.baseMax;
             } else {
                 nameEdit.setText(L.t("Mein Plan", "My plan"));
@@ -239,7 +258,13 @@ public class ProgramEditActivity extends Activity {
             if (goal <= 0) goal = suggestedGoal(max);
             goalEdit.setText(String.valueOf(goal));
             renderSteps();
-            if (original == null) generate(false);
+            if (original == null) {
+                generate(false);
+            } else if (original.goal > 0 && original.baseMax > 0) {
+                // Berechneter Plan: Änderungen an den Eingaben beim Speichern bemerken, aber nichts ungefragt ersetzen.
+                genKey = key();
+                manualEdits = true;
+            }
         }
         renderSchedule();
         updateEstimate();
@@ -253,6 +278,10 @@ public class ProgramEditActivity extends Activity {
     }
 
     private Schedule schedule() { return new Schedule(mode, mask, count); }
+
+    private String key() {
+        return num(maxEdit) + "/" + num(goalEdit) + "/" + styleSpinner.getSelectedItemPosition() + "/" + mode + "/" + mask + "/" + count;
+    }
 
     private void renderSchedule() {
         int[] modes = {Schedule.FIXED, Schedule.PER_WEEK, Schedule.PER_MONTH, Schedule.FREE};
@@ -353,6 +382,9 @@ public class ProgramEditActivity extends Activity {
         if (n.length() == 0 || n.equals(L.t("Mein Plan", "My plan")) || n.startsWith(L.t("Ziel ", "Goal "))) {
             nameEdit.setText(L.t("Ziel " + g + " am Stück", "Goal " + g + " in a row"));
         }
+        genKey = key();
+        manualEdits = false;
+        pos = 0; // neu berechneter Plan beginnt bei Einheit 1
         renderSteps();
     }
 
@@ -381,7 +413,12 @@ public class ProgramEditActivity extends Activity {
             TextView del = Ui.text(this, "✕", 18, Ui.MUTED, false);
             del.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
             del.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { steps.remove(idx); renderSteps(); }
+                @Override public void onClick(View v) {
+                    steps.remove(idx);
+                    if (idx < pos) pos--;
+                    manualEdits = true;
+                    renderSteps();
+                }
             });
             row.addView(del);
             if (!st.test) {
@@ -441,6 +478,7 @@ public class ProgramEditActivity extends Activity {
                         int wk = Math.max(1, num(wEdit));
                         Program.Step s = new Program.Step(wk, t, r, open.isChecked(), false, kind, expect);
                         if (idx >= 0) steps.set(idx, s); else steps.add(s);
+                        manualEdits = true;
                         renderSteps();
                     }
                 })
@@ -471,11 +509,38 @@ public class ProgramEditActivity extends Activity {
         return out;
     }
 
-    private void save(boolean activate) {
+    private void save(final boolean activate) {
         if (mode == Schedule.FIXED && mask == 0) {
             Toast.makeText(this, L.t("Bitte mindestens einen Trainingstag wählen", "Please choose at least one training day"), Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!std && genKey != null && !genKey.equals(key())) {
+            // Eingaben nach dem Berechnen geändert: neu berechnen, bei Handänderungen erst fragen.
+            if (!manualEdits) {
+                generate(false);
+                if (!genKey.equals(key())) return; // Eingaben ungültig, Hinweis kam schon
+            } else {
+                new AlertDialog.Builder(this)
+                        .setMessage(L.t("Maximum, Ziel, Art oder Trainingstage wurden geändert, die Einheiten aber nicht neu berechnet.",
+                                "Max, goal, kind or training days changed, but the units were not recalculated."))
+                        .setPositiveButton(L.t("Neu berechnen", "Recalculate"), new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface d, int w) {
+                                generate(false);
+                                if (genKey.equals(key())) store(activate);
+                            }
+                        })
+                        .setNeutralButton(L.t("So speichern", "Save as is"), new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface d, int w) { store(activate); }
+                        })
+                        .setNegativeButton(L.t("Abbrechen", "Cancel"), null)
+                        .show();
+                return;
+            }
+        }
+        store(activate);
+    }
+
+    private void store(boolean activate) {
         ProgramStore ps = ProgramStore.get(this);
         Program prog;
         if (std) {
@@ -493,7 +558,7 @@ public class ProgramEditActivity extends Activity {
             prog = new Program(id, ex, name, schedule(), new ArrayList<Program.Step>(steps), goal, baseMax, repeatBox.isChecked());
         }
         ps.save(prog);
-        if (original != null && !std && ps.position(prog) > prog.steps.size()) ps.setPosition(prog, prog.steps.size());
+        if (original != null && !std) ps.setPosition(prog, pos);
         if (activate && !std) ps.setActive(ex, prog.id);
         Toast.makeText(this, activate && !std ? L.t("Gespeichert und aktiviert", "Saved and activated") : L.t("Gespeichert", "Saved"), Toast.LENGTH_SHORT).show();
         finish();
