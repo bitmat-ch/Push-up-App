@@ -123,6 +123,12 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         settings.setMax(ex, count);
         SessionRepository.get(this).add(rec.build(Session.TEST, null, new int[]{count}, new int[0], ex));
 
+        final app.liegestuetze.data.Program prog = Programs.active(this, settings);
+        if (!prog.standard()) {
+            planResult(prog);
+            return;
+        }
+
         final Plan recPlan = Recommender.recommend(PlanStore.get(this).plans(ex), count);
         Plan cur = TrainingActivity.currentPlan(this, settings);
         StringBuilder msg = new StringBuilder();
@@ -158,6 +164,48 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
                 })
                 .setNegativeButton(L.t("Nicht ändern", "Keep current"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) { finish(); }
+                })
+                .show();
+    }
+
+    /** Max-Check mit eigenem Trainingsplan: Rest des Plans an das neue Maximum anpassen. */
+    private void planResult(app.liegestuetze.data.Program prog) {
+        double f = app.liegestuetze.data.ProgramStore.get(this).afterMaxCheck(prog, count);
+        StringBuilder msg = new StringBuilder();
+        msg.append(L.t("Dein Maximum: ", "Your max: ")).append(count).append(' ').append(Exercise.name(ex));
+        if (previous > 0) {
+            int diff = count - previous;
+            msg.append(" (").append(diff >= 0 ? "+" : "").append(diff).append(")");
+        }
+        msg.append(".\n\n").append(prog.name);
+        if (prog.goal > 0) msg.append(L.t(" · Ziel ", " · goal ")).append(prog.goal);
+        msg.append("\n");
+        if (prog.goal > 0 && count >= prog.goal) {
+            msg.append(L.t("Ziel erreicht! Lege einen neuen Plan mit einem höheren Ziel an.", "Goal reached! Create a new plan with a higher goal."));
+        } else if (f != 1.0) {
+            int pct = (int) Math.round((f - 1) * 100);
+            msg.append(L.t("Die restlichen Einheiten wurden an dein Maximum angepasst (" + (pct > 0 ? "+" : "") + pct + " %).",
+                    "The remaining units were adjusted to your max (" + (pct > 0 ? "+" : "") + pct + " %)."));
+        } else {
+            msg.append(L.t("Du liegst im Plan. Die Einheiten bleiben gleich.", "You are on track. The units stay the same."));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(L.t("Ergebnis", "Result"))
+                .setMessage(msg.toString())
+                .setCancelable(false)
+                .setPositiveButton(L.t("Weiter", "Continue"), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        startActivity(new Intent(MaxTestActivity.this, TrainingActivity.class));
+                        finish();
+                    }
+                })
+                .setNeutralButton(L.t("Neuen Plan berechnen", "Create new plan"), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        Intent i = new Intent(MaxTestActivity.this, ProgramEditActivity.class);
+                        i.putExtra(ProgramEditActivity.EXTRA_MAX, count);
+                        startActivity(i);
+                        finish();
+                    }
                 })
                 .show();
     }

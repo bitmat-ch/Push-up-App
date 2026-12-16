@@ -59,8 +59,10 @@ public final class PlanStore {
     }
 
     private final SharedPreferences prefs;
+    private final Context ctx;
 
     private PlanStore(Context c) {
+        ctx = c;
         prefs = c.getSharedPreferences("plans", Context.MODE_PRIVATE);
     }
 
@@ -118,8 +120,23 @@ public final class PlanStore {
 
     public Plan find(String ex, String id) {
         if (id == null) return null;
+        if (id.startsWith("PRG:")) return programStep(ex, id);
         for (Plan p : plans(ex)) if (p.id.equals(id)) return p;
         return null;
+    }
+
+    /** Einheit eines eigenen Trainingsplans ("PRG:<plan>:<index>"), z. B. für Logbuch und Export. */
+    private Plan programStep(String ex, String id) {
+        int c = id.lastIndexOf(':');
+        if (c <= 4) return null;
+        Program prog = ProgramStore.get(ctx).find(ex, id.substring(4, c));
+        if (prog == null) return null;
+        int idx;
+        try { idx = Integer.parseInt(id.substring(c + 1)); } catch (NumberFormatException e) { return null; }
+        if (idx < 0 || idx >= prog.steps.size()) return null;
+        Program.Step st = prog.steps.get(idx);
+        String name = prog.name + " \u00b7 " + app.liegestuetze.L.t("Woche ", "Week ") + st.week + " \u00b7 " + st.kindName();
+        return new Plan(id, ex, name, st.targets, st.rest, st.open, 0, 0, 0, false, false);
     }
 
     /** Speichert einen eigenen Pegel (neu oder geändert) oder die Änderung eines eingebauten Niveaus. */

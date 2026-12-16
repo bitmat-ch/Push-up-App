@@ -26,6 +26,8 @@
         <activity android:name=".WorkoutActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".PracticeActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".PlanEditActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ProgramActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ProgramEditActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".MaxTestActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".CalibrationActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="portrait" />

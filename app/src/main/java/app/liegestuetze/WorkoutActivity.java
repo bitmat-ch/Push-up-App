@@ -352,8 +352,10 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         Session s = save();
         int total = s.total();
         boolean met = s.allTargetsMet();
-        String msg;
-        if (met) {
+        String msg = Programs.afterSession(this, plan, met);
+        if (msg != null) {
+            // eigener Trainingsplan: Text kommt aus Programs
+        } else if (met) {
             Plan next = PlanStore.get(this).next(plan);
             if (next != null) {
                 settings.setPlanId(ex, next.id);
@@ -372,7 +374,8 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         circle.setProgress(-1);
         circle.setMain(String.valueOf(total));
         circle.setSub(L.t("gesamt", "total"));
-        hint.setText(msg + "\n" + metricsText(s));
+        String day = Programs.dayStatus(this, settings);
+        hint.setText(msg + (day.length() > 0 ? "\n" + day : "") + "\n" + metricsText(s));
         primary.setText(L.t("Fertig", "Done"));
         minus.setVisibility(View.GONE);
         plus15.setVisibility(View.GONE);

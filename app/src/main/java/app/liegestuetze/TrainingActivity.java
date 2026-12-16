@@ -25,7 +25,8 @@ import app.liegestuetze.data.Settings;
 /** Trainingsübersicht: aktueller Pegel, Niveau-Punkte, Fortschritt, heutige Sätze. */
 public class TrainingActivity extends Activity {
     private Settings settings;
-    private TextView planName, planTargets, today, todayTotal, note, progressLabel;
+    private TextView planName, planTargets, today, todayTotal, note, progressLabel, progName, progInfo, lvLabel;
+    private Button start, pick;
     private LinearLayout dots;
     private ProgressBar progress;
 
@@ -35,15 +36,35 @@ public class TrainingActivity extends Activity {
         settings = new Settings(this);
         LinearLayout root = Ui.vertical(this);
         root.setBackgroundColor(Ui.BG);
-        root.addView(Ui.topBar(this, L.t("Dein Level · ", "Your level · ") + Exercise.name(settings.exercise())));
+        root.addView(Ui.topBar(this, L.t("Dein Plan · ", "Your plan · ") + Exercise.name(settings.exercise())));
 
         LinearLayout card = Ui.card(this);
+        LinearLayout progRow = Ui.horizontal(this);
+        LinearLayout progText = Ui.vertical(this);
+        progName = Ui.text(this, "", 15, Ui.ACCENT_TEXT, true);
+        progText.addView(progName);
+        progInfo = Ui.text(this, "", 13, Ui.MUTED, false);
+        progText.addView(progInfo);
+        progRow.addView(progText, Ui.weight(1));
+        TextView change = Ui.text(this, L.t("Pläne ›", "Plans ›"), 15, Ui.ACCENT_TEXT, true);
+        change.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), 0, Ui.dp(this, 6));
+        change.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(TrainingActivity.this, ProgramActivity.class)); }
+        });
+        progRow.addView(change);
+        progRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(TrainingActivity.this, ProgramActivity.class)); }
+        });
+        card.addView(progRow);
+        View sep = new View(this);
+        sep.setBackgroundColor(Ui.LINE);
+        card.addView(sep, Ui.fillWidth(this, 1, 12));
         planName = Ui.title(this, "", 26, Ui.TEXT);
-        card.addView(planName);
+        card.addView(planName, Ui.fillWidth(this, 0, 12));
         planTargets = Ui.text(this, "", 14, Ui.MUTED, false);
         card.addView(planTargets, Ui.fillWidth(this, 0, 4));
 
-        TextView lvLabel = Ui.text(this, L.t("Level 1 bis 8", "Levels 1 to 8"), 12, Ui.MUTED, false);
+        lvLabel = Ui.text(this, L.t("Level 1 bis 8", "Levels 1 to 8"), 12, Ui.MUTED, false);
         card.addView(lvLabel, Ui.fillWidth(this, 0, 18));
         dots = Ui.horizontal(this);
         card.addView(dots, Ui.fillWidth(this, 0, 8));
@@ -81,13 +102,13 @@ public class TrainingActivity extends Activity {
         LinearLayout buttons = Ui.vertical(this);
         int pad = Ui.dp(this, 20);
         buttons.setPadding(pad, 0, pad, Ui.dp(this, 28));
-        Button start = Ui.primary(this, L.t("Session starten", "Start session"));
+        start = Ui.primary(this, L.t("Session starten", "Start session"));
         start.setTextSize(19);
         start.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { startActivity(new Intent(TrainingActivity.this, WorkoutActivity.class)); }
+            @Override public void onClick(View v) { Programs.startNext(TrainingActivity.this, settings); }
         });
         buttons.addView(start, Ui.fillWidth(this, 60, 0));
-        Button pick = Ui.secondary(this, L.t("Level wählen", "Choose level"));
+        pick = Ui.secondary(this, L.t("Level wählen", "Choose level"));
         pick.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(TrainingActivity.this, LevelActivity.class)); }
         });
@@ -96,25 +117,31 @@ public class TrainingActivity extends Activity {
         setContentView(root);
     }
 
-    static Plan currentPlan(Activity a, Settings s) {
-        String ex = s.exercise();
-        PlanStore store = PlanStore.get(a);
-        Plan p = store.find(ex, s.planId(ex));
-        if (p == null) p = store.plans(ex).get(0);
-        return p;
-    }
+    static Plan currentPlan(Activity a, Settings s) { return Programs.currentPlan(a, s); }
 
     @Override protected void onResume() {
         super.onResume();
         String ex = settings.exercise();
         Plan plan = currentPlan(this, settings);
-        planName.setText(plan.name);
-        planTargets.setText(L.t("Ziel: ", "Goal: ") + plan.targetsText() + "  (" + plan.total() + ")  ·  " + L.t("Pause ", "Rest ") + Plan.restText(plan.restSeconds)
+        app.liegestuetze.data.Program prog = Programs.active(this, settings);
+        boolean std = prog.standard();
+        String day = Programs.dayStatus(this, settings);
+        progName.setText(prog.name + (prog.goal > 0 ? L.t(" · Ziel ", " · goal ") + prog.goal : ""));
+        progInfo.setText((std ? L.t("Steigt nach jeder geschafften Session eine Stufe", "Moves up a step after each completed session")
+                : Programs.progressText(this, prog)) + "\n" + L.t("Trainingstage: ", "Training days: ") + prog.schedule.describe()
+                + (day.length() > 0 ? "\n" + day : ""));
+        boolean test = Programs.testDue(this, settings);
+        start.setText(test ? L.t("Max-Check starten", "Start max check") : L.t("Session starten", "Start session"));
+        pick.setVisibility(std ? View.VISIBLE : View.GONE);
+        planName.setText(test ? L.t("Heute: Max-Check", "Today: max check") : plan.name);
+        planTargets.setText(test ? L.t("Ein Set, so viele saubere Wiederholungen wie möglich. Danach passt sich der Rest des Plans an.",
+                "One set, as many clean reps as possible. The rest of the plan adapts afterwards.") : L.t("Ziel: ", "Goal: ") + plan.targetsText() + "  (" + plan.total() + ")  ·  " + L.t("Pause ", "Rest ") + Plan.restText(plan.restSeconds)
                 + (settings.guided() ? "  ·  Tempo " + plan.tempoText() : ""));
 
         dots.removeAllViews();
         boolean b = plan.builtin();
         dots.setVisibility(b ? View.VISIBLE : View.GONE);
+        lvLabel.setVisibility(b ? View.VISIBLE : View.GONE);
         progress.setVisibility(b ? View.VISIBLE : View.GONE);
         progressLabel.setVisibility(b ? View.VISIBLE : View.GONE);
         if (b) {
@@ -127,10 +154,17 @@ public class TrainingActivity extends Activity {
                 lp.leftMargin = lp.rightMargin = Ui.dp(this, 2);
                 dots.addView(d, lp);
             }
+            progress.setMax(3);
             progress.setProgress(plan.step);
             progressLabel.setText(L.t("Stufe " + plan.step + " von 3 in Level " + plan.level, "Step " + plan.step + " of 3 in level " + plan.level));
         }
 
+        if (!std && !prog.steps.isEmpty()) {
+            int pos = app.liegestuetze.data.ProgramStore.get(this).position(prog);
+            progress.setVisibility(View.VISIBLE);
+            progress.setMax(prog.steps.size());
+            progress.setProgress(pos);
+        }
         List<Session> sessions = Exercise.filter(SessionRepository.get(this).getSessions(), ex);
         Session last = null;
         int sum = 0;

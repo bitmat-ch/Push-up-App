@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
         weekCard.addView(Ui.text(this, L.t("Diese Woche", "This week"), 13, Ui.MUTED, false));
         week = Ui.horizontal(this);
         week.setGravity(Gravity.BOTTOM);
-        weekCard.addView(week, Ui.fillWidth(this, 86, 10));
+        weekCard.addView(week, Ui.fillWidth(this, 92, 10));
         weekCard.setOnClickListener(open(StatsActivity.class));
         root.addView(weekCard, Ui.fillWidth(this, 0, 10));
 
@@ -121,7 +121,9 @@ public class MainActivity extends Activity {
         startText.addView(startSub);
         start.addView(startText, Ui.weight(1));
         start.addView(Ui.title(this, "→", 28, Ui.ON_ACCENT));
-        start.setOnClickListener(open(WorkoutActivity.class));
+        start.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { Programs.startNext(MainActivity.this, settings); }
+        });
         start.setContentDescription(L.t("Session starten", "Start session"));
         root.addView(start, Ui.fillWidth(this, 0, 14));
 
@@ -132,7 +134,7 @@ public class MainActivity extends Activity {
         tileLogSub = tile(row1, L.t("Logbuch", "Logbook"), StatsActivity.class, false)[1];
         root.addView(row1, Ui.fillWidth(this, 0, 10));
         LinearLayout row2 = Ui.horizontal(this);
-        tileLevelSub = tile(row2, L.t("Level", "Level"), TrainingActivity.class, true)[1];
+        tileLevelSub = tile(row2, L.t("Plan", "Plan"), TrainingActivity.class, true)[1];
         tileMaxSub = tile(row2, L.t("Max-Check", "Max check"), MaxTestActivity.class, false)[1];
         root.addView(row2, Ui.fillWidth(this, 0, 10));
 
@@ -193,8 +195,11 @@ public class MainActivity extends Activity {
         statsLine.setText(L.t("Peak ", "Peak ") + st.recordPerDay + "  ·  Ø " + st.averagePerDay + L.t(" pro Tag", " per day"));
         totalLine.setText(L.t("Gesamt ", "Total ") + String.format(L.locale(), "%,d", st.total) + " " + Exercise.name(ex));
 
-        startSub.setText(levelShort(plan) + "  ·  " + plan.targetsText());
-        tileLevelSub.setText(L.t("aktuell ", "current ") + levelShort(plan));
+        String day = Programs.dayStatus(this, settings);
+        startSub.setText((Programs.testDue(this, settings) ? L.t("Max-Check laut Plan", "Max check due")
+                : levelShort(plan) + "  ·  " + plan.targetsText()) + (day.length() > 0 ? "\n" + day : ""));
+        app.liegestuetze.data.Program prog = Programs.active(this, settings);
+        tileLevelSub.setText(prog.standard() ? L.t("Level ", "Level ") + plan.name.replace("Level ", "") : prog.name);
         int max = settings.maxReps(ex);
         tileMaxSub.setText(max > 0 ? L.t("zuletzt ", "last ") + max : L.t("noch keiner", "none yet"));
         Calendar c = Calendar.getInstance();
@@ -238,7 +243,19 @@ public class MainActivity extends Activity {
         }
         String[] names = L.en() ? new String[]{"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"}
                 : new String[]{"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
-        int barMax = Ui.dp(this, 56);
+        int barMax = Ui.dp(this, 44);
+        // Geplante Trainingstage (ab heute) laut aktivem Plan markieren.
+        boolean[] planned = new boolean[7];
+        app.liegestuetze.data.Schedule sch = Programs.active(this, settings).schedule;
+        if (sch.mode != app.liegestuetze.data.Schedule.FREE) {
+            java.util.Set<java.time.LocalDate> sim = app.liegestuetze.data.Schedule.trainedDays(sessions);
+            java.time.LocalDate monday = java.time.LocalDate.now().minusDays(dow);
+            for (int i = dow; i < 7; i++) {
+                java.time.LocalDate d = monday.plusDays(i);
+                if (sim.contains(d)) continue;
+                if (sch.status(d, sim) == app.liegestuetze.data.Schedule.TRAIN) { planned[i] = true; sim.add(d); }
+            }
+        }
         for (int i = 0; i < 7; i++) {
             LinearLayout col = Ui.vertical(this);
             col.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
@@ -248,7 +265,8 @@ public class MainActivity extends Activity {
             bar.setBackground(Ui.rounded(this, color, 6));
             int h = vals[i] == 0 ? Ui.dp(this, 4) : Math.max(Ui.dp(this, 6), barMax * vals[i] / max);
             col.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
-            TextView l = Ui.text(this, names[i], 11, isToday ? Ui.TEXT : Ui.MUTED, isToday);
+            TextView l = Ui.text(this, names[i] + (planned[i] ? "\n•" : "\n "), 11,
+                    planned[i] ? Ui.ACCENT_TEXT : (isToday ? Ui.TEXT : Ui.MUTED), isToday || planned[i]);
             l.setGravity(Gravity.CENTER);
             col.addView(l, Ui.fillWidth(this, 0, 4));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);

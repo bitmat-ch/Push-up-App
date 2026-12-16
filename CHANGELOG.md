@@ -5,6 +5,15 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 
 ## [Unreleased]
 
+## [0.6.0] – Trainingspläne
+
+- Trainingspläne: Die eingebauten Level sind jetzt der Plan „Standard-Level“. Daneben lassen sich beliebig viele eigene Pläne anlegen, bearbeiten, aktivieren und löschen (Startseite > Plan > Pläne).
+- Plan aus Ziel: aktuelles Maximum und Ziel (Wiederholungen am Stück) eingeben, die App schätzt die Dauer und berechnet Wochen mit Sessions. Art wählbar: gemischt (Stufen, Volumen, Pyramide, Kraft im Wechsel, empfohlen) oder nur eine der bisherigen Vorlagen. Jede 4. Woche leichter mit Max-Check, am Ende Max-Check aufs Ziel.
+- Max-Checks im Plan passen die restlichen Einheiten an das gemessene Maximum an (Faktor 0,8 bis 1,25); bei erreichtem Ziel meldet die App das.
+- Trainingstage je Plan (auch für Standard-Level): feste Wochentage, X Tage pro Woche oder X Tage pro Monat, oder frei. Startseite und Plan zeigen „heute Trainingstag / Ruhetag“ und die nächste Session, die Woche markiert geplante Tage.
+- Einheiten einzeln änderbar (Sets, Pause, Woche, letztes Set offen), Sessions und Max-Checks hinzufügen, Option „Einheit wiederholen, wenn nicht alle Ziele erreicht“.
+- Quellen der Faustregeln: hundredpushups.com, StrongFirst, USMC Pull-up Guide, Armstrong-Programm, Kikuchi & Nakazato 2017 (PMC5812864). Der Zuwachs pro Woche ist eine Schätzung (siehe README).
+
 ## [0.5.0] – Design „Nachtlauf“
 
 - Eigenes Design: dunkel mit Mint-Akzent (#3DDC97), heller Modus; Erscheinungsbild in den Einstellungen (wie System / Dunkel / Hell). Farben und Helfer in `Ui.java` (`Ui.init(this)` vor `super.onCreate`).
