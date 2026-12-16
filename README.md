@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/bitmat-ch/Push-up-App/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/bitmat-ch/Push-up-App/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build-Status von main"></a>
-  <a href="https://github.com/bitmat-ch/Push-up-App/releases/latest"><img src="https://badgen.net/github/release/bitmat-ch/Push-up-App?label=Version" alt="Neueste Version"></a>
+  <a href="https://github.com/bitmat-ch/Push-up-App/releases/latest"><img src="https://badgen.net/github/tag/bitmat-ch/Push-up-App?label=Version" alt="Neueste Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-blue" alt="MIT-Lizenz"></a>
 </p>
 
