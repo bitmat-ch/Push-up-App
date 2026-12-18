@@ -152,6 +152,7 @@ public class DayActivity extends Activity {
     private String typeName(Session s, String ex, PlanStore store) {
         if (Session.PRAXIS.equals(s.type)) return L.t("Freies Set", "Open set");
         if (Session.TEST.equals(s.type)) return L.t("Max-Check", "Max check");
+        if (s.planName != null) return L.t("Session", "Session") + " · " + s.planName;
         Plan p = s.planId == null ? null : store.find(ex, s.planId);
         return L.t("Session", "Session") + (p != null ? " · " + p.name : "");
     }

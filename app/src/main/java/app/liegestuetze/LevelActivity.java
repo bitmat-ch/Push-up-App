@@ -62,6 +62,8 @@ public class LevelActivity extends Activity {
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 settings.setPlanId(ex, plans.get(position).id);
+                // Ein Level wählen heißt: mit dem Standardplan trainieren.
+                app.liegestuetze.data.ProgramStore.get(LevelActivity.this).setActive(ex, app.liegestuetze.data.Program.STANDARD);
                 finish();
             }
         });

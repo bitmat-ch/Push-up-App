@@ -256,6 +256,7 @@ public class SettingsActivity extends Activity {
                         SessionRepository.get(SettingsActivity.this).clear();
                         if (all) {
                             PlanStore.get(SettingsActivity.this).clear();
+                            app.liegestuetze.data.ProgramStore.get(SettingsActivity.this).clear();
                             s.clearAll();
                             getSharedPreferences("reminder", MODE_PRIVATE).edit().clear().apply();
                         }

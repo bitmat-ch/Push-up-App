@@ -38,3 +38,5 @@ Was sich wann geändert hat: [CHANGELOG.md](CHANGELOG.md), Downloads unter [Rele
 - Daten nur lokal (files/sessions.json, Pegel in SharedPreferences "plans").
 - Alte Trainings ohne Zeitstempel: FIT schätzt 2 s pro Wiederholung und 60 s Pause.
 - Zielanzeige pro Tag = ceil(Rest / verbleibende Tage inkl. heute).
+- Planvorschlag aus Ziel: geschätzter Zuwachs des Maximums pro Woche bei 3 Trainingstagen 10 % (Max < 15), 8 % (< 30), 6 % (< 50), sonst 4 %, mindestens +1 pro Woche; Klimmzüge × 0,75; 1-2 Tage × 0,7, 4 Tage × 1,1, 5+ Tage × 1,2. Höchstens 26 Wochen pro Plan. Max-Checks im Plan korrigieren die Schätzung.
+- Trainingstage „X pro Woche/Monat“: gleichmäßig verteilt, nach einem Trainingstag Ruhetag, solange die restlichen Tage reichen. Gezählt werden Tage mit Session oder Max-Check (nicht Freies Set).

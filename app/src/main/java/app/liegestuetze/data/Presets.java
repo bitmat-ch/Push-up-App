@@ -10,6 +10,12 @@ package app.liegestuetze.data;
 public final class Presets {
     public static String[] names() { return app.liegestuetze.L.en() ? NAMES_EN : NAMES; }
 
+    /** Kurznamen der Vorlagen, für die Einheiten eines Trainingsplans. */
+    public static final String[] SHORT_DE = {"Stufen", "Pyramide", "Volumen", "Kraft", "Grease the Groove"};
+    private static final String[] SHORT_EN = {"Steps", "Pyramid", "Volume", "Strength", "Grease the groove"};
+
+    public static String shortName(int i) { return app.liegestuetze.L.en() ? SHORT_EN[i] : SHORT_DE[i]; }
+
     public static String[] descriptions() { return app.liegestuetze.L.en() ? DESCRIPTIONS_EN : DESCRIPTIONS; }
 
     private static final String[] NAMES_EN = {
