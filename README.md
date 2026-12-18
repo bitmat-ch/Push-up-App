@@ -29,6 +29,9 @@ Jeder Pull Request wird zusätzlich gebaut (`ci.yml`, mit Wegwerf-Schlüssel), d
 
 Was sich wann geändert hat: [CHANGELOG.md](CHANGELOG.md), Downloads unter [Releases](../../releases).
 
+## Lizenz
+[MIT](LICENSE). Die Schrift Sora steht unter der SIL Open Font License, siehe [Sora-OFL.txt](app/src/main/assets/fonts/Sora-OFL.txt).
+
 ## Annahmen
 - Klimmzug-Niveaus: Liegestütz-Werte x 0,35 (geschätzt, mit ≈ markiert, frei änderbar). Start: Niveau 1-1 (Normal).
 - Letzter Satz der eingebauten Niveaus ist offen ("mindestens").
