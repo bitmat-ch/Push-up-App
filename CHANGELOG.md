@@ -7,12 +7,37 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 
 ## [0.6.0] – Trainingspläne
 
-- Trainingspläne: Die eingebauten Level sind jetzt der Plan „Standard-Level“. Daneben lassen sich beliebig viele eigene Pläne anlegen, bearbeiten, aktivieren und löschen (Startseite > Plan > Pläne).
-- Plan aus Ziel: aktuelles Maximum und Ziel (Wiederholungen am Stück) eingeben, die App schätzt die Dauer und berechnet Wochen mit Sessions. Art wählbar: gemischt (Stufen, Volumen, Pyramide, Kraft im Wechsel, empfohlen) oder nur eine der bisherigen Vorlagen. Jede 4. Woche leichter mit Max-Check, am Ende Max-Check aufs Ziel.
-- Max-Checks im Plan passen die restlichen Einheiten an das gemessene Maximum an (Faktor 0,8 bis 1,25); bei erreichtem Ziel meldet die App das.
-- Trainingstage je Plan (auch für Standard-Level): feste Wochentage, X Tage pro Woche oder X Tage pro Monat, oder frei. Startseite und Plan zeigen „heute Trainingstag / Ruhetag“ und die nächste Session, die Woche markiert geplante Tage.
-- Einheiten einzeln änderbar (Sets, Pause, Woche, letztes Set offen), Sessions und Max-Checks hinzufügen, Option „Einheit wiederholen, wenn nicht alle Ziele erreicht“.
-- Quellen der Faustregeln: hundredpushups.com, StrongFirst, USMC Pull-up Guide, Armstrong-Programm, Kikuchi & Nakazato 2017 (PMC5812864). Der Zuwachs pro Woche ist eine Schätzung (siehe README).
+**Kurz gesagt:** 0.6.0 bringt Trainingspläne. Bis 0.5.0 ging es nur Level für Level nach oben. Jetzt kannst du dir einen Plan auf ein Ziel hin berechnen lassen, mit festen Trainingstagen und Max-Checks, die den Plan unterwegs an deine Form anpassen.
+
+### Trainingspläne
+- Die eingebauten Level 1 bis 8 bleiben, jetzt als Plan „Standard-Level“. Daneben kannst du beliebig viele eigene Pläne anlegen, bearbeiten, aktivieren und löschen (Startseite › Plan › Pläne).
+- Die Startseite zeigt den aktiven Plan, die nächste Session und ob heute Trainings- oder Ruhetag ist.
+
+### Plan aus deinem Ziel
+- Du gibst dein aktuelles Maximum und dein Ziel (Wiederholungen am Stück) ein. repz schätzt, wie viele Wochen du brauchst (höchstens 26), und berechnet die Sessions Woche für Woche.
+- Trainingsart wählbar: gemischt (Stufen, Volumen, Pyramide und Kraft im Wechsel, empfohlen) oder nur eine dieser Vorlagen.
+- Jede 4. Woche ist leichter und hat einen Max-Check. Am Ende steht ein Max-Check auf dein Ziel.
+
+### Max-Checks passen den Plan an
+- Ein Max-Check im Plan misst dein Maximum und passt die restlichen Einheiten daran an (zwischen 80 % und 125 %). Liegst du im Plan, bleibt alles gleich.
+- Ziel erreicht oder Plan fertig: repz sagt es dir und schlägt einen neuen Plan ab deinem neuen Maximum vor.
+
+### Trainingstage
+- Pro Plan wählbar, auch für Standard-Level: feste Wochentage, X Tage pro Woche, X Tage pro Monat oder frei.
+- Die Woche auf der Startseite markiert geplante Tage. Die tägliche Erinnerung kommt nur noch an Trainingstagen.
+
+### Pläne von Hand anpassen
+- Jede Einheit einzeln änderbar: Sets, Pause, Woche, letztes Set offen. Sessions und Max-Checks lassen sich hinzufügen und löschen.
+- Option „Einheit wiederholen, wenn nicht alle Ziele erreicht“.
+- Änderst du nachträglich Maximum, Ziel, Art oder Trainingstage, rechnet repz beim Speichern neu (wenn du Einheiten von Hand geändert hast, erst nach Rückfrage).
+
+### Kleineres
+- Logbuch und CSV-Export zeigen, aus welchem Level oder welcher Plan-Einheit eine Session stammt, auch wenn der Plan inzwischen gelöscht ist.
+- Rückfrage, bevor der Fortschritt in einem Plan zurückgesetzt wird.
+- Neu im Repo: MIT-Lizenz und README mit Logo.
+
+### Woher die Zahlen kommen
+Die Faustregeln stammen aus hundredpushups.com, StrongFirst, dem USMC Pull-up Guide, dem Armstrong-Programm und Kikuchi & Nakazato 2017 (PMC5812864). Der Zuwachs pro Woche ist eine Schätzung (Details im README), die Max-Checks korrigieren sie unterwegs.
 
 ## [0.5.0] – Design „Nachtlauf“
 
